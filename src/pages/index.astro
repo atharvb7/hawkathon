@@ -1,0 +1,754 @@
+---
+import '../styles/global.css';
+import { event, match, tracks, zones, faq, years, squad, feed } from '../data/event';
+import { HAWK_EMBLEM, squadHawk } from '../data/hawk';
+
+const title = 'Hawkathon Season 01 | Universal AI University';
+const canonical = new URL('/', Astro.site);
+// Compass strip for the HUD, repeated so it can slide.
+const bearings = ['N', '15', '30', 'NE', '60', '75', 'E', '105', '120', 'SE', '150', '165', 'S', '195', '210', 'SW', '240', '255', 'W', '285', '300', 'NW', '330', '345'];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={event.description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/hawk.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={event.description} />
+    <meta name="theme-color" content="#1E3DDB" />
+    <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/chakra-petch-500.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/chakra-petch-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/hawkai.png" as="image" />
+    <script is:inline>
+      // Hold the hero entrance until the display font has arrived (max 2.5s), so it never plays in a fallback font.
+      (function () {
+        var d = document.documentElement, go = function () { d.classList.add('ready'); };
+        if (!document.fonts || !document.fonts.load) return go();
+        Promise.race([document.fonts.load('1em Anton'), new Promise(function (r) { setTimeout(r, 2500); })]).then(go, go);
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="sr-only" href="#register">Skip to registration</a>
+
+    <header class="nav" data-nav>
+      <div class="wrap nav-in">
+        <a class="brand" href="#top" aria-label="Hawkathon, back to top">
+          <span class="brand-hawk" set:html={HAWK_EMBLEM} aria-hidden="true"></span>
+          <span class="slam">Hawkathon</span>
+        </a>
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#squad">Squad</a>
+          <a href="#loadouts">Loadouts</a>
+          <a href="#map">Map</a>
+          <a href="#intel">Intel</a>
+        </nav>
+        <a class="btn nav-cta" href="#register"><span>Ready up</span></a>
+      </div>
+      <div class="compass" aria-hidden="true">
+        <div class="compass-track" data-compass>
+          {[...bearings, ...bearings, ...bearings].map((b) => <span class:list={[{ major: isNaN(Number(b)) }]}>{b}</span>)}
+        </div>
+        <i class="compass-pin"></i>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- HERO: the drop -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="rays" aria-hidden="true"></div>
+        <div class="ring" aria-hidden="true"></div>
+        <div class="wrap hero-in">
+          <figure class="select">
+            <span class="sticker" aria-hidden="true">New season</span>
+            <div class="select-frame">
+              <img src="/hawkai.png" alt="HawkAI, the Universal AI University mascot, in a blue tracksuit, pointing up" width="207" height="394" fetchpriority="high" />
+            </div>
+            <figcaption><span class="tag"><span>Your squad leader</span></span><b class="slam outlined">HawkAI</b></figcaption>
+          </figure>
+          <div class="hero-copy">
+            <p class="tag"><span>{event.season}</span></p>
+            <h1 id="hero-title" class="slam outlined wordmark">Hawkathon</h1>
+            <p class="hero-by">Universal AI University's flagship hackathon, by AI Pulse</p>
+            <p class="hero-line">Squads of up to 4. Two loadouts. One final circle at Karjat. Last squad standing takes the crown.</p>
+            <div class="cta">
+              <a class="btn" href="#register"><span>Ready up</span></a>
+              <a class="btn alt" href="#loadouts"><span>See loadouts</span></a>
+            </div>
+            <ul class="hud">
+              <li><span>Mode</span><b>Squads of 1 to 4</b></li>
+              <li><span>Drop in</span><b data-countdown>soon</b></li>
+              <li><span>Final circle</span><b>Mid Feb, Karjat</b></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- MATCH FEED -->
+      <div class="feed" aria-hidden="true">
+        <div class="feed-track">
+          {[...feed, ...feed].map((f) => (
+            <span class="feed-item"><span class="feed-hawk" set:html={HAWK_EMBLEM}></span><b>{f.who}</b>{f.what}</span>
+          ))}
+        </div>
+      </div>
+
+      <!-- MATCH: how it works -->
+      <section class="s match" aria-labelledby="match-title">
+        <div class="wrap">
+          <p class="tag kick"><span>Mission briefing</span></p>
+          <h2 id="match-title" class="slam h2">How the match works</h2>
+          <ol class="steps">
+            {match.map((m, i) => (
+              <li>
+                <span class="slam n">0{i + 1}</span>
+                <h3>{m.title}</h3>
+                <p>{m.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <!-- SQUAD SELECT: the four roles -->
+      <section class="s squad" id="squad" aria-labelledby="squad-title">
+        <div class="wrap">
+          <p class="tag kick"><span>Squad select</span></p>
+          <h2 id="squad-title" class="slam outlined h2">Build your squad</h2>
+          <p class="lede squad-lede">Winning squads cover four skills. Four friends? Give everyone a role. Playing solo or as two? Then you're playing more than one.</p>
+        </div>
+        <ul class="roster">
+          {squad.map((c, i) => (
+            <li class:list={['op', c.id]}>
+              <div class="op-art" set:html={squadHawk(c.id, `${c.name}, ${c.role}, wearing a ${c.gear.toLowerCase()}`)}></div>
+              <div class="op-info">
+                <span class="op-slot">P{i + 1}</span>
+                <h3 class="slam outlined">{c.name}</h3>
+                <p class="op-role">{c.role}</p>
+                <p class="op-ability"><b>Ability</b>{c.ability}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p class="wrap swipe" aria-hidden="true">Swipe to see the whole squad</p>
+      </section>
+
+      <!-- LOADOUTS: the tracks -->
+      <section class="s loadouts" id="loadouts" aria-labelledby="lo-title">
+        <div class="wrap">
+          <p class="tag kick"><span>Armory</span></p>
+          <h2 id="lo-title" class="slam outlined h2">Pick your loadout</h2>
+          <p class="lede lo-lede">Hawkathon has two tracks. Your squad picks one. The problems below are examples, so you know what you're walking into.</p>
+          <div class="lo-grid">
+            {tracks.map((t) => (
+              <article class:list={['lo', t.id]} aria-labelledby={`t-${t.id}`}>
+                <header class="lo-head">
+                  <span class="tag"><span>{t.slot}</span></span>
+                  <h3 id={`t-${t.id}`} class="slam">{t.name}</h3>
+                  <p class="pitch">{t.pitch}</p>
+                </header>
+                <div class="lo-body">
+                  <p>{t.plain}</p>
+                  <dl class="stats">
+                    {t.stats.map((s) => (
+                      <div>
+                        <dt>{s.label}</dt>
+                        <dd aria-label={`${s.value} out of 4`}>
+                          {[1, 2, 3, 4].map((n) => <i class:list={[{ on: n <= s.value }]}></i>)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <h4>Missions like these</h4>
+                  <ul class="missions">
+                    {t.missions.map((m) => (
+                      <li><b>{m.title}</b><span>{m.text}</span></li>
+                    ))}
+                  </ul>
+                  <p class="could">{t.youCould}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+          <p class="note">The final problem statements go to every registered squad before Round 1.</p>
+        </div>
+      </section>
+
+      <!-- MAP: the timeline -->
+      <section class="s map" id="map" aria-labelledby="map-title">
+        <div class="grid-bg" aria-hidden="true"></div>
+        <div class="wrap map-in">
+          <p class="tag kick"><span>Mini-map</span></p>
+          <h2 id="map-title" class="slam outlined h2">The map</h2>
+          <p class="lede map-lede">The zone shrinks from registration to the final circle. Dates are rough for now; exact days drop soon.</p>
+          <ol class="zones">
+            {zones.map((z, i) => (
+              <li class:list={['zone', { now: z.now, final: z.final }]} style={`--size:${1 - i * 0.16}`}>
+                <span class="zone-dot" aria-hidden="true"><i></i></span>
+                <div class="zone-body">
+                  <p class="zone-meta"><span class="tag"><span>{z.tag}</span></span><span class="when">{z.when}</span></p>
+                  <h3>{z.title}</h3>
+                  <p>{z.text}</p>
+                  {z.split && (
+                    <div class="split">
+                      {z.split.map((b) => (<div><b>{b.title}</b><span>{b.text}</span></div>))}
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <div class="hazard" aria-hidden="true">
+        <div class="hazard-in">{Array.from({ length: 8 }).map(() => <span>Zone closing</span>)}</div>
+      </div>
+
+      <!-- REGISTER: the lobby -->
+      <section class="s register" id="register" aria-labelledby="reg-title">
+        <div class="wrap reg-grid">
+          <div class="reg-intro">
+            <p class="tag kick"><span>Lobby</span></p>
+            <h2 id="reg-title" class="slam outlined h2">Ready up</h2>
+            <p class="lede">Takes about two minutes. Playing as a squad? Every squad member registers on their own with the same squad name.</p>
+            <ol class="after">
+              <li>You get a player ID and your own player card to post.</li>
+              <li>Problem statements and the Round 1 date come to your email and WhatsApp.</li>
+              <li>Drop in mid January. Final circle in mid February.</li>
+            </ol>
+          </div>
+
+          <div class="lobby">
+            <form class="form" data-register novalidate>
+              <fieldset>
+                <legend><span class="tag"><span>Player</span></span> About you</legend>
+                <label class="field"><span>Full name</span><input name="fullName" autocomplete="name" required maxlength="80" /></label>
+                <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" required maxlength="120" /></label>
+                <label class="field"><span>WhatsApp number</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[+]?[0-9 ]{10,15}" placeholder="10-digit number" /></label>
+                <div class="two">
+                  <label class="field"><span>Course</span><input name="course" required maxlength="60" placeholder="e.g. BTech CSE" /></label>
+                  <label class="field"><span>Year</span>
+                    <select name="year" required>
+                      <option value="" selected disabled>Choose</option>
+                      {years.map((y) => <option>{y}</option>)}
+                    </select>
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend><span class="tag"><span>Drop point</span></span> Are you a Universal AI University student?</legend>
+                <div class="chips">
+                  <label class="chip"><input type="radio" name="fromUai" value="Yes" required /><span>Yes, I'm at UAI</span></label>
+                  <label class="chip"><input type="radio" name="fromUai" value="No" /><span>No, another college</span></label>
+                </div>
+                <p class="reveal ok" data-when="fromUai=Yes" hidden>Campus drop: you play Round 1 offline at UAI.</p>
+                <div class="reveal" data-when="fromUai=No" hidden>
+                  <p class="ok">Online drop: you play Round 1 from wherever you are.</p>
+                  <label class="field"><span>College or university</span><input name="university" required maxlength="120" autocomplete="organization" /></label>
+                  <label class="field"><span>City</span><input name="city" required maxlength="60" /></label>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend><span class="tag"><span>Squad</span></span> Your team</legend>
+                <div class="two">
+                  <label class="field"><span>Squad name <em>(skip if solo)</em></span><input name="teamName" maxlength="40" /></label>
+                  <label class="field"><span>Squad size</span>
+                    <select name="teamSize" required>
+                      <option value="" selected disabled>Choose</option>
+                      <option value="1">Just me</option>
+                      <option>2</option><option>3</option><option>4</option>
+                    </select>
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend><span class="tag"><span>Loadout</span></span> Which track?</legend>
+                <div class="chips stack">
+                  <label class="chip"><input type="radio" name="track" value="Physical AI" required /><span>Physical AI</span></label>
+                  <label class="chip"><input type="radio" name="track" value="Proactive software for untapped businesses" /><span>Proactive software for untapped businesses</span></label>
+                  <label class="chip"><input type="radio" name="track" value="Not sure yet" /><span>Not sure yet</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend><span class="tag"><span>Rations</span></span> Do you want food at the offline rounds?</legend>
+                <div class="chips">
+                  <label class="chip"><input type="radio" name="food" value="Yes" required /><span>Yes, please</span></label>
+                  <label class="chip"><input type="radio" name="food" value="No" /><span>No, thanks</span></label>
+                </div>
+                <div class="reveal" data-when="food=Yes" hidden>
+                  <p class="sub">What do you eat?</p>
+                  <div class="chips">
+                    <label class="chip"><input type="radio" name="diet" value="Veg" required /><span>Veg</span></label>
+                    <label class="chip"><input type="radio" name="diet" value="Non-veg" /><span>Non-veg</span></label>
+                    <label class="chip"><input type="radio" name="diet" value="Jain" /><span>Jain</span></label>
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend class="sr-only">Last bits</legend>
+                <label class="field"><span>How did you hear about Hawkathon? <em>(optional)</em></span>
+                  <select name="heardFrom">
+                    <option value="">Choose</option>
+                    <option>Instagram</option><option>WhatsApp group</option><option>A friend</option>
+                    <option>Poster on campus</option><option>AI Pulse newsletter</option><option>LinkedIn</option><option>Other</option>
+                  </select>
+                </label>
+                <label class="check">
+                  <input type="checkbox" name="consent" required />
+                  <span>I'm OK with AI Pulse contacting me about Hawkathon on email and WhatsApp.</span>
+                </label>
+                <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
+              </fieldset>
+
+              <button class="btn submit" type="submit"><span>Ready up</span></button>
+              <p class="status" data-status role="status" aria-live="polite"></p>
+            </form>
+
+            <div class="done" data-done hidden tabindex="-1">
+              <span class="tag"><span>Player ready</span></span>
+              <h3 class="slam" data-done-title>You're in the lobby.</h3>
+              <p class="done-text" data-done-text></p>
+              <canvas class="card" data-card aria-label="Your Hawkathon player card"></canvas>
+              <div class="done-cta">
+                <button class="btn" type="button" data-share><span>Share my player card</span></button>
+                <button class="btn alt" type="button" data-save><span>Save image</span></button>
+              </div>
+              <button class="again" type="button" data-again>Register another squad member</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTEL: FAQ -->
+      <section class="s intel" id="intel" aria-labelledby="intel-title">
+        <div class="wrap intel-grid">
+          <div>
+            <p class="tag kick"><span>Comms</span></p>
+            <h2 id="intel-title" class="slam h2">Intel</h2>
+          </div>
+          <div class="qa">
+            {faq.map((f) => (<details><summary>{f.q}</summary><p>{f.a}</p></details>))}
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <div class="foot-hawk" set:html={HAWK_EMBLEM} aria-hidden="true"></div>
+        <p class="slam outlined gg">See you in the final circle</p>
+        <div class="foot-row">
+          <p>Hawkathon is the flagship hackathon of {event.university}, run by <a href={event.pulseSite}>AI Pulse</a>, the student AI club.</p>
+          <ul>
+            <li><a href={event.instagram} rel="noopener" target="_blank">Instagram</a></li>
+            <li><a href={event.pulseSite}>AI Pulse website</a></li>
+            <li><a href="#register">Ready up</a></li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      import { startRegister, type Entry } from '../scripts/register';
+      import { drawCard } from '../scripts/card';
+      import { registerUrl, event } from '../data/event';
+
+      startRegister(registerUrl);
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Countdown to the drop
+      const cd = document.querySelector<HTMLElement>('[data-countdown]');
+      if (cd) {
+        const days = Math.ceil((new Date(event.round1Date).getTime() - Date.now()) / 86400000);
+        cd.textContent = days > 1 ? `${days} days` : days === 1 ? '1 day' : 'Live now';
+      }
+
+      // Nav goes solid after the top; the compass turns as you scroll.
+      const nav = document.querySelector<HTMLElement>('[data-nav]');
+      const compass = document.querySelector<HTMLElement>('[data-compass]');
+      let ticking = false;
+      const onScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          nav?.classList.toggle('solid', scrollY > 30);
+          if (compass && !reduce) compass.style.transform = `translateX(${-((scrollY * 0.35) % 1200)}px)`;
+          ticking = false;
+        });
+      };
+      addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      // Steps and zones pop in as they reach the screen.
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) if (e.isIntersecting) e.target.classList.add('in');
+      }, { rootMargin: '0px 0px -20% 0px' });
+      document.querySelectorAll('.zone, .steps li').forEach((el) => io.observe(el));
+
+      // After registering: swap the form for the player card.
+      const form = document.querySelector<HTMLFormElement>('form[data-register]')!;
+      const done = document.querySelector<HTMLElement>('[data-done]')!;
+      const card = done.querySelector<HTMLCanvasElement>('[data-card]')!;
+      let current: Entry | null = null;
+
+      document.addEventListener('hawk:registered', async (ev) => {
+        const e = (ev as CustomEvent<Entry>).detail;
+        current = e;
+        const first = e.fullName.split(/\s+/)[0];
+        done.querySelector('[data-done-title]')!.textContent = `${first}, you're in the lobby.`;
+        done.querySelector('[data-done-text]')!.textContent =
+          `Your player ID is ${e.registrationId}. Problem statements and the Round 1 date will come to ${e.email} and your WhatsApp.`;
+        form.hidden = true;
+        done.hidden = false;
+        await drawCard(card, e);
+        done.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        done.focus({ preventScroll: true });
+      });
+
+      const blob = () => new Promise<Blob | null>((res) => card.toBlob(res, 'image/png'));
+      const fileName = () => `hawkathon-${current?.registrationId ?? 'player-card'}.png`;
+
+      done.querySelector('[data-save]')!.addEventListener('click', async () => {
+        const b = await blob();
+        if (!b) return;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(b);
+        a.download = fileName();
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      });
+
+      done.querySelector('[data-share]')!.addEventListener('click', async () => {
+        const text = `I just readied up for Hawkathon Season 01, Universal AI University's flagship hackathon. Squad up: ${location.origin}`;
+        const b = await blob();
+        const file = b ? new File([b], fileName(), { type: 'image/png' }) : null;
+        try {
+          if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+          if (navigator.share) { await navigator.share({ text, url: location.origin }); return; }
+        } catch { return; }
+        open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      });
+
+      done.querySelector('[data-again]')!.addEventListener('click', () => {
+        const squad = (form.elements.namedItem('teamName') as HTMLInputElement).value;
+        const size = (form.elements.namedItem('teamSize') as HTMLSelectElement).value;
+        form.reset();
+        form.classList.remove('tried');
+        (form.elements.namedItem('teamName') as HTMLInputElement).value = squad;
+        (form.elements.namedItem('teamSize') as HTMLSelectElement).value = size;
+        form.dispatchEvent(new Event('change'));
+        done.hidden = true;
+        form.hidden = false;
+        form.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        (form.elements.namedItem('fullName') as HTMLInputElement).focus({ preventScroll: true });
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  /* NAV + COMPASS */
+  .nav { position: fixed; inset: 0 0 auto; z-index: 50; padding-top: env(safe-area-inset-top, 0px); transition: background-color .25s; }
+  .nav.solid { background: var(--ink); }
+  .nav-in { display: flex; align-items: center; gap: 14px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; text-decoration: none; color: var(--white); }
+  .brand-hawk { width: 40px; }
+  .brand .slam { font-size: 24px; letter-spacing: .01em; }
+  .nav-links { display: none; gap: 26px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 14px; }
+  .nav-links a { color: var(--white); text-decoration: none; }
+  .nav-links a:hover { color: var(--volt); }
+  .nav-cta { min-height: 42px; padding: 0 16px; font-size: 15px; box-shadow: 3px 3px 0 var(--ink); }
+  @media (min-width: 760px) { .nav-links { display: flex; } .nav-in { height: 76px; } .brand-hawk { width: 48px; } .brand .slam { font-size: 28px; } }
+
+  .compass { position: relative; height: 26px; overflow: hidden; color: var(--white);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); }
+  .compass-track { display: flex; gap: 22px; width: max-content; padding-left: 50vw; font: 700 12px/26px var(--f-hud); letter-spacing: .06em; will-change: transform; }
+  .compass-track span { opacity: .7; }
+  .compass-track .major { color: var(--volt); opacity: 1; font-size: 14px; }
+  .compass-pin { position: absolute; left: 50%; top: 0; width: 0; height: 0; margin-left: -6px; border: 6px solid transparent; border-top: 8px solid var(--volt); }
+
+  /* HERO */
+  .hero { position: relative; min-height: 100svh; overflow: hidden; isolation: isolate; color: var(--white); display: flex; align-items: center; padding: 120px 0 40px; }
+  .rays { position: absolute; inset: -50%; z-index: -2;
+    background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, .09) 0deg 4deg, transparent 4deg 14deg);
+    animation: spin 90s linear infinite; }
+  .ring { position: absolute; z-index: -1; left: 50%; top: 38%; width: min(118vw, 980px); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+    border: 3px dashed rgba(255, 255, 255, .55); box-shadow: 0 0 0 40px rgba(138, 43, 255, .18), 0 0 0 9999px rgba(138, 43, 255, .22); }
+  @keyframes spin { to { rotate: 360deg; } }
+  .hero-in { position: relative; display: grid; justify-items: center; text-align: center; }
+  .select { margin: 0 0 18px; display: grid; justify-items: center; animation: dive 1s var(--spring) .1s both; }
+  .select-frame { width: min(50vw, 210px); border: 4px solid var(--ink); background: linear-gradient(180deg, #FCFDFD, #F2F6FC); /* matches the photo's own edges */
+    transform: skewX(-6deg); box-shadow: 10px 10px 0 var(--volt), 10px 10px 0 4px var(--ink); overflow: hidden; }
+  /* Undo the frame's tilt around the same centre point, so HawkAI stands upright in the middle. */
+  .select-frame img { width: 100%; height: auto; transform: skewX(6deg); transform-origin: 50% 50%; }
+  .select figcaption { display: grid; justify-items: center; margin-top: -22px; position: relative; }
+  .select figcaption .tag { font-size: 11px; }
+  .select figcaption b { font-size: 44px; margin-top: 4px; }
+  @keyframes dive {
+    from { transform: translate(-30vw, -60vh) rotate(-20deg) scale(1.5); opacity: 0; }
+    60% { opacity: 1; }
+    to { transform: none; opacity: 1; }
+  }
+  .hero-copy { position: relative; display: grid; justify-items: center; }
+  .hero-copy .tag { margin: 0 0 12px; animation: pop .5s var(--spring) 1s both; }
+  .wordmark { font-size: calc((100vw - 2 * var(--gutter)) / 4.95); animation: slam .55s cubic-bezier(.2, 1.4, .4, 1) .85s both; }
+  @keyframes slam { from { transform: scale(2.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes pop { from { transform: skewX(-10deg) scale(0); } to { transform: skewX(-10deg) scale(1); } }
+  .hero-by { margin-top: 16px; font-weight: 700; font-size: 15px; color: var(--volt); text-transform: uppercase; letter-spacing: .05em; max-width: 32ch; }
+  .hero-line { margin-top: 10px; font-size: clamp(17px, 2.2vw, 21px); max-width: 38ch; }
+  .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 18px; margin-top: 26px; }
+  .hud { list-style: none; padding: 0; margin: 30px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 640px; }
+  .hud li { display: grid; gap: 2px; padding: 10px 8px; background: rgba(10, 11, 30, .55); border: 2px solid rgba(255, 255, 255, .25); text-align: left; }
+  .hud span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--mist); }
+  .hud b { font-size: 15px; line-height: 1.2; color: var(--volt); }
+  @media (min-width: 760px) {
+    .wordmark { font-size: min(160px, calc((min(100vw, 1320px) - 2 * var(--gutter)) * .58 / 4.95)); }
+    .hero-in { grid-template-columns: 1.25fr .75fr; align-items: center; text-align: left; justify-items: start; gap: 48px; }
+    .hero-in .select { order: 2; justify-self: center; }
+    .select-frame { width: min(28vw, 330px, 31svh); }
+    .hero-copy { justify-items: start; }
+    .cta { justify-content: flex-start; }
+    .ring { left: 72%; top: 50%; }
+    .hud li { padding: 12px 16px; }
+    .hud b { font-size: 18px; }
+  }
+  :global(html:not(.ready)) .select, :global(html:not(.ready)) .wordmark, :global(html:not(.ready)) .hero-copy .tag { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) { .rays, .select, .wordmark, .hero-copy .tag { animation: none; } }
+
+
+  /* HERO STICKER */
+  .select { position: relative; }
+  .sticker { position: absolute; z-index: 2; top: -14px; right: -18px; padding: 8px 12px 7px; background: var(--lime); color: var(--ink); border: 3px solid var(--ink);
+    font: 700 13px/1 var(--f-hud); text-transform: uppercase; letter-spacing: .06em; transform: rotate(8deg); box-shadow: 3px 3px 0 var(--ink);
+    animation: wobble 2.4s ease-in-out 1.6s infinite; }
+  @keyframes wobble { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(2deg) scale(1.06); } }
+
+  /* MATCH FEED */
+  .feed { background: var(--ink); color: var(--white); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--volt); overflow: hidden; }
+  .feed-track { display: flex; width: max-content; animation: feed 40s linear infinite; }
+  .feed-item { display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px 12px 0; font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .feed-item b { color: var(--volt); text-transform: uppercase; letter-spacing: .04em; }
+  .feed-hawk { width: 26px; flex: none; }
+  @keyframes feed { to { transform: translateX(-50%); } }
+
+  /* Section tags */
+  .kick { margin: 0 0 14px; }
+  .match .kick { background: var(--ink); color: var(--volt); }
+
+  /* SQUAD SELECT */
+  .squad { background: var(--blue); color: var(--white); overflow: hidden;
+    background-image: repeating-conic-gradient(from 0deg at 50% 120%, rgba(255, 255, 255, .06) 0deg 5deg, transparent 5deg 15deg); }
+  .squad-lede { margin-top: 16px; }
+  .roster { list-style: none; margin: 36px 0 0; padding: 6px max(var(--gutter), env(safe-area-inset-left, 0px)) 22px; display: grid; grid-auto-flow: column; grid-auto-columns: min(76vw, 300px); gap: 18px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .roster::-webkit-scrollbar { display: none; }
+  .op { scroll-snap-align: center; background: var(--white); color: var(--ink); border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); display: flex; flex-direction: column;
+    transition: transform .25s var(--spring), box-shadow .25s; }
+  .op:hover { transform: translate(-3px, -6px) rotate(-1deg); box-shadow: 12px 14px 0 var(--ink); }
+  .op-art { position: relative; padding: 18px 14px 0; border-bottom: 3px solid var(--ink); overflow: hidden;
+    background-image: repeating-conic-gradient(from 0deg at 50% 60%, rgba(255, 255, 255, .14) 0deg 6deg, transparent 6deg 18deg); }
+  .op-art :global(svg) { width: 100%; filter: drop-shadow(6px 6px 0 rgba(10, 11, 30, .9)); transition: transform .3s var(--spring); }
+  .op:hover .op-art :global(svg) { transform: scale(1.06) rotate(-3deg); }
+  .bolt .op-art { background-color: #FF8A1F; }
+  .byte .op-art { background-color: #1FB5D9; }
+  .pixel .op-art { background-color: #8A2BFF; }
+  .echo .op-art { background-color: #FF3B3B; }
+  .op-info { position: relative; padding: 16px 18px 20px; display: grid; gap: 6px; }
+  .op-slot { position: absolute; top: -20px; right: 14px; padding: 6px 10px; background: var(--volt); border: 3px solid var(--ink); font: 700 14px/1 var(--f-hud); transform: skewX(-10deg); }
+  .op h3 { font-size: 52px; }
+  .op-role { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 14px; color: var(--blue); }
+  .op-ability { font-size: 15px; color: #3A3F66; }
+  .op-ability b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink); }
+  .swipe { margin-top: 4px; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--volt); }
+  @media (min-width: 1100px) {
+    .roster { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); max-width: 1320px; margin-left: auto; margin-right: auto; overflow: visible; }
+    .op:nth-child(even) { margin-top: 36px; }
+    .swipe { display: none; }
+  }
+
+  /* HAZARD TAPE */
+  .hazard { position: relative; z-index: 2; margin: -22px 0; transform: rotate(-2deg); background: var(--volt); border-block: 4px solid var(--ink); overflow: hidden;
+    box-shadow: 0 6px 0 var(--ink); }
+  .hazard-in { display: flex; width: max-content; animation: feed 30s linear infinite reverse; }
+  .hazard span { display: inline-flex; align-items: center; gap: 18px; padding: 10px 18px; font: 400 26px/1 var(--f-display); font-style: oblique 10deg; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
+  .hazard span::after { content: ""; width: 70px; height: 22px; background: repeating-linear-gradient(-45deg, var(--ink) 0 10px, var(--volt) 10px 20px); }
+  @media (prefers-reduced-motion: reduce) { .feed-track, .hazard-in, .sticker { animation: none; } }
+
+  /* MATCH */
+  .match { background: var(--volt); }
+  .match .h2 { color: var(--ink); max-width: 10ch; }
+  .steps { list-style: none; padding: 0; margin: 40px 0 0; display: grid; gap: 16px; }
+  .steps li { position: relative; padding: 22px 22px 24px; background: var(--ink); color: var(--white); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--lime);
+    transform: translateY(16px); opacity: 0; transition: transform .5s var(--spring), opacity .4s; }
+  .steps li.in { transform: none; opacity: 1; }
+  .steps .n { font-size: 56px; color: var(--volt); display: block; margin-bottom: 6px; }
+  .steps h3 { font: 700 24px/1.15 var(--f-hud); text-transform: uppercase; letter-spacing: .02em; }
+  .steps p { margin-top: 8px; color: var(--mist); }
+  @media (min-width: 760px) { .steps { grid-template-columns: repeat(2, 1fr); gap: 20px; } }
+  @media (min-width: 1100px) { .steps { grid-template-columns: repeat(4, 1fr); } .steps li:nth-child(even) { margin-top: 40px; } }
+
+  /* LOADOUTS */
+  .loadouts { background: var(--ink); color: var(--white); }
+  .lo-lede { margin-top: 16px; color: var(--mist); }
+  .lo-grid { display: grid; gap: 28px; margin-top: 40px; }
+  .lo { background: var(--white); color: var(--ink); border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--lime); display: flex; flex-direction: column; }
+  .lo.proactive { box-shadow: 8px 8px 0 var(--storm); }
+  .lo-head { padding: 22px 20px 20px; background: var(--lime); color: var(--ink); border-bottom: 3px solid var(--ink); display: grid; gap: 10px; justify-items: start;
+    background-image: repeating-linear-gradient(-55deg, rgba(255, 255, 255, .12) 0 12px, transparent 12px 26px); }
+  .proactive .lo-head { background-color: var(--storm); color: var(--white); }
+  .lo-head h3 { font-size: clamp(38px, 9vw, 60px); color: var(--white); -webkit-text-stroke: .06em var(--ink); paint-order: stroke fill; text-shadow: .05em .05em 0 var(--ink); }
+  .pitch { font-weight: 700; font-size: 19px; }
+  .lo-body { padding: 22px 20px 26px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+  .stats { margin: 4px 0 0; display: grid; gap: 10px; }
+  .stats div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
+  .stats dt { font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 13px; }
+  .stats dd { margin: 0; display: flex; gap: 4px; }
+  .stats i { width: 28px; height: 12px; background: var(--mist); transform: skewX(-20deg); border: 2px solid var(--ink); }
+  .stats i.on { background: var(--lime); }
+  .proactive .stats i.on { background: var(--storm); }
+  .lo h4 { margin: 6px 0 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #5A5F86; }
+  .missions { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .missions li { display: grid; grid-template-columns: 22px 1fr; column-gap: 12px; row-gap: 2px; padding: 12px 14px; background: #F1F2FF; border: 2px solid var(--ink); }
+  .missions li::before { content: ""; grid-row: span 2; width: 18px; height: 18px; margin-top: 3px; border: 3px solid var(--ink); background: var(--volt); }
+  .missions span { font-size: 15px; color: #3A3F66; }
+  .could { margin-top: auto; padding: 12px 14px; background: var(--ink); color: var(--volt); font-weight: 600; font-size: 15px; }
+  .note { margin-top: 28px; color: var(--mist); font-size: 15px; }
+  @media (min-width: 980px) { .lo-grid { grid-template-columns: 1fr 1fr; gap: 36px; } .lo-head, .lo-body { padding-left: 28px; padding-right: 28px; } }
+
+  /* MAP */
+  .map { background: var(--blue-2); color: var(--white); overflow: hidden; }
+  .grid-bg { position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(255, 255, 255, .08) 2px, transparent 2px), linear-gradient(90deg, rgba(255, 255, 255, .08) 2px, transparent 2px);
+    background-size: 64px 64px; }
+  .map-in { position: relative; }
+  .map-lede { margin-top: 16px; color: var(--mist); }
+  .zones { list-style: none; padding: 0; margin: 44px 0 0; display: grid; gap: 16px; position: relative; }
+  .zones::before { content: ""; position: absolute; left: 33px; top: 30px; bottom: 30px; border-left: 3px dashed rgba(255, 255, 255, .45); }
+  .zone { display: grid; grid-template-columns: 70px 1fr; gap: 14px; align-items: start; opacity: .35; transform: translateX(-10px); transition: opacity .5s, transform .5s var(--spring); }
+  .zone.in { opacity: 1; transform: none; }
+  .zone-dot { width: 70px; height: 70px; display: grid; place-items: center; position: relative; z-index: 1; }
+  .zone-dot i { width: calc(70px * var(--size)); height: calc(70px * var(--size)); border-radius: 50%; border: 3px solid var(--white); background: rgba(138, 43, 255, .55); box-shadow: 0 0 0 4px var(--blue-2); }
+  .zone.now .zone-dot i { background: var(--volt); border-color: var(--ink); animation: blink 1.4s steps(2) infinite; }
+  .zone.final .zone-dot i { background: var(--lime); border: 4px solid var(--volt); }
+  @keyframes blink { 50% { box-shadow: 0 0 0 4px var(--blue-2), 0 0 0 10px rgba(255, 230, 0, .4); } }
+  .zone-body { padding: 16px 18px 18px; background: rgba(10, 11, 30, .6); border: 2px solid rgba(255, 255, 255, .2); }
+  .zone.final .zone-body { background: var(--ink); border-color: var(--volt); box-shadow: 6px 6px 0 var(--lime); }
+  .zone-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .when { font-weight: 700; color: var(--volt); text-transform: uppercase; letter-spacing: .05em; font-size: 14px; }
+  .zone h3 { margin: 10px 0 4px; font: 700 clamp(22px, 3vw, 30px)/1.15 var(--f-hud); text-transform: uppercase; }
+  .zone-body > p:not(.zone-meta) { color: var(--mist); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .split div { display: grid; gap: 4px; padding: 12px; background: var(--blue); border: 2px solid var(--ink); }
+  .split b { color: var(--volt); text-transform: uppercase; font-size: 15px; }
+  .split span { font-size: 14px; }
+  @media (min-width: 760px) {
+    .zones::before { left: 49px; }
+    .zone { grid-template-columns: 100px 1fr; gap: 24px; }
+    .zone-dot { width: 100px; height: 100px; }
+    .zone-dot i { width: calc(100px * var(--size)); height: calc(100px * var(--size)); }
+    .zone-body { padding: 20px 24px 22px; max-width: 760px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .zone, .steps li { opacity: 1; transform: none; transition: none; } .zone.now .zone-dot i { animation: none; } }
+
+  /* REGISTER */
+  .register { background: var(--lime); color: var(--ink);
+    background-image: repeating-linear-gradient(-55deg, rgba(255, 255, 255, .07) 0 18px, transparent 18px 40px); }
+  .reg-grid { display: grid; gap: 34px; }
+  .reg-intro .lede { margin-top: 16px; font-weight: 600; }
+  .after { margin: 24px 0 0; padding: 0; list-style: none; counter-reset: n; display: grid; gap: 12px; }
+  .after li { counter-increment: n; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; font-weight: 600; }
+  .after li::before { content: counter(n); width: 34px; height: 34px; display: grid; place-items: center; background: var(--ink); color: var(--volt); font-weight: 700; transform: skewX(-10deg); }
+  .lobby { background: var(--white); color: var(--ink); border: 3px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); padding: 22px 16px 24px; scroll-margin-top: 110px; }
+  @media (min-width: 980px) {
+    .reg-grid { grid-template-columns: .8fr 1.2fr; gap: 64px; align-items: start; }
+    .reg-intro { position: sticky; top: 130px; }
+    .lobby { padding: 34px; }
+  }
+  .form { display: grid; gap: 30px; }
+  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 14px; min-width: 0; }
+  legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; line-height: 1.3; margin-bottom: 14px; padding: 0; }
+  legend .tag { font-size: 12px; }
+  .field { display: grid; gap: 6px; }
+  .field > span { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #3A3F66; }
+  .field em { font-style: normal; text-transform: none; letter-spacing: 0; color: #6A6F96; font-weight: 600; }
+  input, select {
+    width: 100%; min-height: 54px; padding: 0 14px;
+    font: 600 17px/1.2 var(--f-hud); color: var(--ink);
+    background: #F1F2FF; border: 3px solid var(--ink); border-radius: 0;
+    transition: box-shadow .15s, background-color .15s;
+    -webkit-appearance: none; appearance: none;
+  }
+  select { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 22px) 50%, calc(100% - 15px) 50%; background-size: 7px 7px; background-repeat: no-repeat; padding-right: 40px; }
+  input::placeholder { color: #8A8FB6; }
+  input:focus, select:focus { outline: none; background-color: var(--white); box-shadow: 5px 5px 0 var(--blue); }
+  .form.tried input:invalid, .form.tried select:invalid { border-color: #E0001B; background-color: #FFF0F0; }
+  .two { display: grid; gap: 14px; }
+  @media (min-width: 520px) { .two { grid-template-columns: 1.3fr 1fr; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chips.stack { flex-direction: column; }
+  .chip { position: relative; flex: 1 1 140px; }
+  .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; min-height: 0; }
+  .chip span { display: flex; align-items: center; min-height: 54px; padding: 12px 16px; border: 3px solid var(--ink); background: #F1F2FF; font-weight: 700; font-size: 16px; line-height: 1.3; transition: background-color .15s, box-shadow .15s, transform .15s; }
+  .chip span::before { content: ""; flex: none; width: 18px; height: 18px; margin-right: 12px; border: 3px solid var(--ink); background: var(--white); transform: skewX(-10deg); }
+  .chip input:checked + span { background: var(--volt); box-shadow: 5px 5px 0 var(--ink); transform: translate(-2px, -2px); }
+  .chip input:checked + span::before { background: var(--ink); }
+  .chip input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .form.tried .chips:has(input:invalid) .chip span { border-color: #E0001B; background: #FFF0F0; }
+  .reveal { display: grid; gap: 14px; }
+  .reveal[hidden] { display: none; }
+  .ok { font-weight: 700; color: var(--blue); }
+  .sub { font-weight: 700; font-size: 15px; }
+  .check { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; font-weight: 600; font-size: 15px; cursor: pointer; }
+  .check input { width: 26px; height: 26px; min-height: 0; padding: 0; margin: 0; display: grid; place-items: center; }
+  .check input:checked { background: var(--volt); }
+  .check input:checked::after { content: ""; width: 11px; height: 6px; border: 3px solid var(--ink); border-top: 0; border-right: 0; transform: translateY(-2px) rotate(-45deg); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .submit { width: calc(100% - 10px); min-height: 64px; font-size: 22px; }
+  .status { min-height: 1.4em; font-weight: 700; margin-top: -12px; }
+  .status[data-kind="error"] { color: #E0001B; }
+  .status[data-kind="info"] { color: #3A3F66; }
+
+  .done { display: grid; gap: 16px; justify-items: start; outline: none; scroll-margin-top: 110px; }
+  .done[hidden] { display: none; }
+  .done h3 { font-size: clamp(40px, 8vw, 64px); }
+  .done-text { color: #3A3F66; font-weight: 600; }
+  .card { width: 100%; max-width: 340px; aspect-ratio: 9 / 16; height: auto; justify-self: center; border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--blue); background: var(--blue); }
+  .done-cta { display: grid; gap: 16px; width: calc(100% - 10px); justify-self: center; }
+  .again { justify-self: center; background: none; border: 0; color: var(--ink); font: 700 15px var(--f-hud); text-decoration: underline; text-underline-offset: 4px; padding: 10px; cursor: pointer; }
+
+  /* INTEL */
+  .intel { background: var(--white); }
+  .intel .h2 { color: var(--ink); }
+  .intel-grid { display: grid; gap: 28px; }
+  @media (min-width: 980px) { .intel-grid { grid-template-columns: .8fr 1.2fr; gap: 64px; } }
+  .qa details { border-top: 3px solid var(--ink); }
+  .qa details:last-child { border-bottom: 3px solid var(--ink); }
+  .qa summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; font-weight: 700; font-size: 18px; line-height: 1.35; }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa summary::after { content: "+"; flex: none; width: 32px; height: 32px; display: grid; place-items: center; background: var(--volt); border: 3px solid var(--ink); font-size: 20px; line-height: 1; transform: skewX(-10deg); transition: background-color .2s; }
+  .qa details[open] summary::after { content: "–"; background: var(--lime); }
+  .qa details p { padding: 0 0 20px; color: #3A3F66; max-width: 60ch; }
+
+  /* FOOTER */
+  .foot { background: var(--ink); color: var(--white); padding: 64px 0 max(32px, env(safe-area-inset-bottom, 0px)); overflow: hidden; text-align: center; }
+  .foot-hawk { width: min(52vw, 260px); margin: 0 auto 8px; }
+  .gg { font-size: clamp(44px, 10vw, 120px); color: var(--volt); }
+  .foot-row { margin-top: 40px; padding-top: 22px; border-top: 2px solid rgba(255, 255, 255, .2); display: grid; gap: 16px; font-size: 15px; color: var(--mist); text-align: left; }
+  .foot-row ul { list-style: none; display: flex; flex-wrap: wrap; gap: 20px; padding: 0; margin: 0; font-weight: 700; }
+  .foot-row a { color: var(--white); text-underline-offset: 4px; }
+  @media (min-width: 900px) { .foot-row { grid-template-columns: 1fr auto; align-items: center; } }
+</style>

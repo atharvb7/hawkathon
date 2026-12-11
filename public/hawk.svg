@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 360" role="img" aria-label="Hawkathon hawk mascot">
+  <g stroke="#0A0B1E" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#1E3DDB" d="M232 76 L22 34 L150 130 Z"/>
+    <path fill="#5FA82A" d="M196 126 L4 150 L160 186 Z"/>
+    <path fill="#1E3DDB" d="M178 186 L30 272 L196 236 Z"/>
+    <path fill="#8FD43A" d="M300 60 L206 64 L146 112 L128 196 L156 256 L112 338 L170 302 L186 344 L222 290 L262 300 L292 232 L334 150 Z"/>
+    <path fill="#1E3DDB" d="M300 60 L206 64 L146 112 L138 150 L210 114 L328 112 Z"/>
+    <path fill="#5FA82A" stroke-width="6" d="M150 210 L200 226 L162 240 Z M168 262 L214 268 L186 284 Z"/>
+    <path fill="#FFE600" d="M292 60 L338 62 C378 70 400 108 396 158 C392 198 372 226 346 240 C354 214 350 198 334 192 L298 190 L326 148 Z"/>
+    <path fill="#0A0B1E" stroke-width="6" d="M346 240 C354 214 350 198 334 192 L362 190 C374 208 366 228 346 240 Z"/>
+    <path fill="none" stroke-width="7" d="M326 148 L374 164"/>
+    <path fill="#0A0B1E" d="M240 166 L274 164 L246 220 L230 212 Z"/>
+    <path fill="#FFE600" d="M234 128 L306 118 L296 148 L246 152 Z"/>
+    <circle cx="280" cy="134" r="9" fill="#0A0B1E" stroke="none"/>
+    <path fill="#0A0B1E" d="M200 110 L330 92 L318 118 L226 134 Z"/>
+  </g>
+</svg>
