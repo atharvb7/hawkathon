@@ -496,9 +496,14 @@ const icons: Record<string, string> = {
   }
 
   /* FORMAT */
-  .format { background: var(--paper); }
+  /* Section backgrounds: soft washes of UAI blue and HawkAI lime, so the page never feels empty.
+     The hero keeps its own plain paper and flight paths. */
+  .format { background:
+      radial-gradient(55% 70% at 100% 0%, rgba(30, 61, 219, 0.21), transparent 70%),
+      radial-gradient(45% 60% at 0% 100%, rgba(134, 194, 50, 0.26), transparent 70%),
+      linear-gradient(180deg, #FFFFFF, #F1F4FE); }
   .steps { list-style: none; margin: 48px 0 0; padding: 0; display: grid; gap: 14px; }
-  .steps li { position: relative; padding: 24px 24px 26px; border-radius: 20px; background: var(--bg); display: grid; gap: 8px; align-content: start; }
+  .steps li { position: relative; padding: 24px 24px 26px; border-radius: 20px; background: rgba(255, 255, 255, .82); box-shadow: 0 0 0 1px var(--line), 0 12px 30px rgba(30, 61, 219, .06); display: grid; gap: 8px; align-content: start; }
   .steps li .mono { color: var(--blue); }
   .steps h3 { font-size: 22px; font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; }
   .steps p { color: var(--muted); }
@@ -510,6 +515,11 @@ const icons: Record<string, string> = {
   }
 
   /* TRACKS */
+  .tracks { background:
+      radial-gradient(50% 45% at 0% 10%, rgba(30, 61, 219, 0.22), transparent 70%),
+      radial-gradient(50% 50% at 100% 60%, rgba(134, 194, 50, 0.29), transparent 70%),
+      radial-gradient(40% 40% at 30% 100%, rgba(30, 61, 219, 0.16), transparent 70%),
+      linear-gradient(180deg, #F1F4FE, #EEF3FB); }
   .track-grid { display: grid; gap: 20px; margin-top: 48px; }
   .track { background: var(--paper); border-radius: var(--radius); padding: 26px 22px 28px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 18px; position: relative; overflow: hidden; }
   .track::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--blue); }
@@ -532,7 +542,11 @@ const icons: Record<string, string> = {
   @media (min-width: 980px) { .track-grid { grid-template-columns: 1fr 1fr; gap: 24px; } .track { padding: 34px 34px 36px; } }
 
   /* TEAM */
-  .team { background: var(--paper); }
+  .team { background:
+      radial-gradient(45% 70% at 100% 50%, rgba(134, 194, 50, 0.27), transparent 70%),
+      radial-gradient(40% 60% at 0% 0%, rgba(30, 61, 219, 0.16), transparent 70%),
+      linear-gradient(180deg, #EEF3FB, #FFFFFF); }
+  .roles li { background: rgba(255, 255, 255, .85); }
   .team-in { display: grid; gap: 44px; }
   .roles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .roles li { padding: 22px 20px; border-radius: 20px; box-shadow: 0 0 0 1px var(--line); display: grid; gap: 8px; align-content: start; }
@@ -571,6 +585,11 @@ const icons: Record<string, string> = {
   }
 
   /* REGISTER */
+  .register { background:
+      radial-gradient(55% 55% at 0% 0%, rgba(134, 194, 50, 0.29), transparent 70%),
+      radial-gradient(60% 60% at 100% 30%, rgba(30, 61, 219, 0.26), transparent 70%),
+      radial-gradient(50% 50% at 20% 100%, rgba(30, 61, 219, 0.16), transparent 70%),
+      linear-gradient(180deg, #EAF0FE, #F4F6FB); }
   .reg-grid { display: grid; gap: 36px; }
   .reg-intro { display: grid; gap: 16px; align-content: start; }
   .after { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: n; display: grid; gap: 14px; }
@@ -603,6 +622,7 @@ const icons: Record<string, string> = {
   @media (min-width: 520px) { .two { grid-template-columns: 1.3fr 1fr; } }
   .choices { display: flex; flex-wrap: wrap; gap: 10px; }
   .choices.stack { flex-direction: column; }
+  .choices.stack .choice { flex: none; }
   .choice { position: relative; flex: 1 1 140px; }
   .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; min-height: 0; }
   .choice span { display: flex; align-items: center; min-height: 52px; padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--line-2); background: #fff; font-weight: 600; line-height: 1.3; transition: border-color .15s, background-color .15s, color .15s; }
@@ -634,7 +654,10 @@ const icons: Record<string, string> = {
   .again { justify-self: center; background: none; border: 0; color: var(--ink-2); font: 600 15px var(--f-sans); text-decoration: underline; text-underline-offset: 4px; padding: 10px; cursor: pointer; }
 
   /* FAQ */
-  .faq { background: var(--paper); }
+  .faq { background:
+      radial-gradient(50% 60% at 100% 100%, rgba(30, 61, 219, 0.19), transparent 70%),
+      radial-gradient(40% 50% at 0% 20%, rgba(134, 194, 50, 0.22), transparent 70%),
+      linear-gradient(180deg, #F4F6FB, #FFFFFF); }
   .faq-grid { display: grid; gap: 32px; }
   @media (min-width: 980px) { .faq-grid { grid-template-columns: .85fr 1.15fr; gap: 72px; align-items: start; } }
   .qa details { border-top: 1px solid var(--line); }
