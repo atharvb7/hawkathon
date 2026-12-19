@@ -7,20 +7,23 @@ Registration opens and closes automatically on the dates in `src/data/event.ts` 
 ## How a registration reaches the sheet
 
 ```
-Browser form  ──►  /api/register (Vercel server step)  ──►  Power Automate flow  ──►  Excel table
-                   checks everything, then forwards          link known only to
-                                                             the server
+Browser form ──► /api/register ──► safety store (Upstash) ──► team sees "registered"
+                 checks everything       │
+                                         └─► copied to Excel one row at a time, in order,
+                                             through the Power Automate flow, retried until it works
 ```
 
-The browser never talks to Power Automate. The server step (`api/register.ts`, rules in `src/lib/registration.ts`):
+The browser never talks to Power Automate. Every registration is saved to the safety store first, so a slow, busy or broken Power Automate can't lose a team or show them an error. Rows are then copied into Excel one at a time (Excel doesn't like several writers at once), and any that fail are retried: by the next registration, by a run that keeps going until the queue is empty, and by a daily safety-net job. Organisers can download everything from the store at any time.
+
+The server step (`api/register.ts`, rules in `src/lib/registration.ts`, store in `src/lib/store.ts`):
 
 - rejects bots with Cloudflare Turnstile (an invisible "are you human" check)
-- limits how fast one network can submit, refuses huge or malformed requests, and refuses calls from other websites
+- limits each network to 60 registrations per 10 minutes (generous, because a campus Wi-Fi or a Jio connection is shared by many students), refuses huge or malformed requests, and refuses calls from other websites
 - checks every field again: lengths, email and phone formats, allowed values, team size matching the number of people, unique emails and phone numbers, both consent boxes
 - enforces the registration dates with the server's clock
 - creates the team ID and the India-time timestamp itself
 - defuses spreadsheet formulas: any cell starting with `=`, `+`, `-` or `@` gets a leading apostrophe so Excel shows it as text
-- refuses the same team leader twice within 10 minutes
+- refuses a second team from the same team leader
 - never logs anyone's personal details
 
 The Power Automate link is a server secret (`REGISTER_FLOW_URL`), so it never appears in the page.
@@ -32,7 +35,7 @@ Use Node 24 (see `.nvmrc`).
 ```bash
 npm install
 npm run dev        # http://localhost:4322 (form shows the team card without sending anything)
-npm test           # 13 security and validation tests for the server step
+npm test           # 23 tests: security, validation, and load tests (150 teams at once, flaky Excel)
 npm run build      # production build in dist/
 ```
 
@@ -45,7 +48,10 @@ npm run build      # production build in dist/
 | Form logic in the browser | `src/scripts/register.ts` |
 | Server step (Vercel function) | `api/register.ts` |
 | Server-side rules and the Excel row | `src/lib/registration.ts` |
-| Security tests | `test/registration.test.ts` |
+| Safety store and copying to Excel | `src/lib/store.ts` |
+| Organiser backup download | `api/export.ts` |
+| Retry copying to Excel (daily job and by hand) | `api/deliver.ts` |
+| Tests | `test/registration.test.ts`, `test/store.test.ts` |
 | Security headers (CSP, framing, etc.) | `vercel.json` |
 | Colours, fonts | `src/styles/global.css` |
 | HawkAI mascot image | `public/hawkai.png` |
@@ -110,22 +116,30 @@ What each column holds: `members` lists the whole team, leader first, one line p
 ### 4. Deploy on Vercel
 
 1. Import this repository in Vercel. It detects Astro; keep the defaults (Node 24 comes from `package.json`).
-2. **Settings > Environment Variables**:
+2. **Add the safety store:** in the Vercel project, **Storage > Create > Upstash for Redis** (free plan). Pick the **Mumbai (ap-south-1)** region, connect it to the project for Production. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` automatically.
+3. **Settings > Environment Variables**:
 
    | Name | Value | Environments | Sensitive |
    | --- | --- | --- | --- |
    | `REGISTER_FLOW_URL` | the Power Automate HTTP URL | **Production only** | yes |
    | `TURNSTILE_SECRET_KEY` | Turnstile secret key | Production (and Preview if you test there) | yes |
    | `PUBLIC_TURNSTILE_SITE_KEY` | Turnstile site key | Production and Preview | no |
+   | `ADMIN_PASSWORD` | a long password for organisers (16+ characters, e.g. four random words and a number) | Production | yes |
+   | `CRON_SECRET` | another long random string (Vercel uses it to run the daily job) | Production | yes |
 
    Keeping `REGISTER_FLOW_URL` on Production only means preview deployments can never write real rows. In production, the server refuses all registrations if `TURNSTILE_SECRET_KEY` is missing, so a forgotten key can't leave the sheet unprotected.
-3. Redeploy. Then check:
+4. Redeploy. Then check:
    - Open `https://<your site>/api/register` in a browser. It should say `{"ok":false,"error":"Use POST."}`, which means the server step is running.
    - Register a test team (after 21 December, or temporarily change `registration.opens`), check the row appears in the sheet, then delete the test row.
-4. Set `site` in `astro.config.mjs` to the real address, and use the same address for the hackathon's `rsvp` in the AI Pulse website (`website/src/content/events/2027-02-hackathon.md`).
+   - Open `https://<your site>/api/export`, enter any username and the `ADMIN_PASSWORD`: a spreadsheet of all registrations downloads.
+5. Set `site` in `astro.config.mjs` to the real address, and use the same address for the hackathon's `rsvp` in the AI Pulse website (`website/src/content/events/2027-02-hackathon.md`).
 
 ## Running registrations
 
+- **Backup download (any time):** `https://<your site>/api/export`, then any username and the `ADMIN_PASSWORD`. It lists every registration, with an `inExcel` column showing `yes` or `waiting`. Download it daily during registrations as an extra backup.
+- **Rows waiting for Excel:** if `inExcel` shows `waiting` for long, check the Power Automate flow's run history, fix it, then open `https://<your site>/api/deliver` (same password) to copy everything waiting straight away. It shows how many were copied and how many are still waiting. It also runs by itself every day at 9:00 am IST.
+- **Load:** the site's pages are served from Vercel's worldwide network (about 150 KB per first visit; Vercel's free plan includes about 100 GB a month, roughly 650,000 first visits). If a post goes viral, watch **Usage** in Vercel; switching to Pro for December to February removes the risk of the free plan pausing the site.
+
 - **Duplicates:** the server blocks quick double submissions, but the same person could still end up in two teams. Before Round 1, use **Conditional Formatting > Highlight Duplicate Values** on `leaderEmail` and search `members` for repeated emails.
-- **Privacy:** the notice on the form says data is kept until two months after the finale (`privacy.keepUntil` in `src/data/event.ts`) and gives `aipulse@universalai.in` as the contact (`privacy.contact`). Delete the sheet's rows when that time comes, and only share it with the organising team.
+- **Privacy:** the notice on the form says data is kept until two months after the finale (`privacy.keepUntil` in `src/data/event.ts`) and gives `aipulse@universalai.in` as the contact (`privacy.contact`). When that date comes, delete the Excel rows and the safety store (Vercel > Storage > the Upstash database > Delete), and remove the `ADMIN_PASSWORD`. Delete the sheet's rows when that time comes, and only share it with the organising team.
 - **Under 18:** the form requires the leader to confirm every member is 18 or older. If a younger student wants to join, get a parent's consent before registering them by hand.

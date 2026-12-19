@@ -76,7 +76,7 @@ export async function drawCard(canvas: HTMLCanvasElement, e: Entry) {
   ctx.restore();
   ctx.save();
   roundRect(ctx, px, py, pw, ph, 44); ctx.clip();
-  try { const img = await loadImage('/hawkai.png'); ctx.drawImage(img, px, py, pw, ph); } catch {}
+  try { const img = await loadImage('/hawkai.webp').catch(() => loadImage('/hawkai.png')); ctx.drawImage(img, px, py, pw, ph); } catch {}
   ctx.restore();
 
   // Track chip over the photo

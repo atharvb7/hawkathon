@@ -7,9 +7,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --experimental-strip-types test/registration.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.5",
     "astro": "^7.5.2"
   },
   "engines": {

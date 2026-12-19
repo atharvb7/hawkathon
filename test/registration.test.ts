@@ -2,7 +2,7 @@
 // Every attack from the security review is here, plus the normal path.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, type Deps } from '../api/register.ts';
+import { handle, MAX_PER_WINDOW, type Deps } from '../api/register.ts';
 import { validate, safeCell, clean, COLUMNS } from '../src/lib/registration.ts';
 
 const OPEN = new Date('2026-12-22T10:00:00+05:30');
@@ -29,6 +29,7 @@ function deps(over: Partial<Deps> & { env?: Record<string, string> } = {}) {
     now: () => OPEN,
     hits: new Map(),
     leaders: new Map(),
+    later: () => {},
     sent,
     fetch: (async (url: string, init: RequestInit) => {
       if (String(url).includes('turnstile')) {
@@ -110,16 +111,16 @@ test('honeypot filled means refused', async () => {
   assert.equal((await handle(req(good({ website: 'http://spam' })), deps())).status, 400);
 });
 
-test('spam burst from one network is cut off', async () => {
+test('a busy campus network is not blocked, but a flood from one network is cut off', async () => {
   const d = deps();
   const codes: number[] = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < MAX_PER_WINDOW + 5; i++) {
     const b = good({ people: [person(10 * i + 1), person(10 * i + 2), person(10 * i + 3)] });
     codes.push((await handle(req(b), d)).status);
   }
-  assert.deepEqual(codes.slice(0, 5), [200, 200, 200, 200, 200]);
-  assert.ok(codes.slice(5).every((c) => c === 429));
-  assert.equal(d.sent.length, 5);
+  assert.ok(codes.slice(0, MAX_PER_WINDOW).every((c) => c === 200), 'first 60 teams from one Wi-Fi all register');
+  assert.ok(codes.slice(MAX_PER_WINDOW).every((c) => c === 429));
+  assert.equal(d.sent.length, MAX_PER_WINDOW);
 });
 
 test('the same team leader cannot register again within minutes', async () => {

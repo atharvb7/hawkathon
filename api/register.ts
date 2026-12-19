@@ -2,20 +2,31 @@
 // Runs on Vercel as a server function. The Power Automate link (REGISTER_FLOW_URL) is a server
 // secret, so it never appears in the page and nobody can write to the sheet directly.
 //
-// Environment variables (Vercel > Settings > Environment Variables, Production only):
-//   REGISTER_FLOW_URL      the Power Automate "When an HTTP request is received" link (secret)
-//   TURNSTILE_SECRET_KEY   Cloudflare Turnstile secret key (secret); required in production
+// With the safety store configured (Upstash), a registration is:
+//   checked -> saved to the store -> team told "registered" -> copied to Excel in the background,
+//   one row at a time, retried until Power Automate accepts it.
+// Without it, the row goes straight to Power Automate and the team is told only after it's saved.
+//
+// Environment variables (Vercel > Settings > Environment Variables):
+//   REGISTER_FLOW_URL          the Power Automate HTTP link (secret, Production only)
+//   TURNSTILE_SECRET_KEY       Cloudflare Turnstile secret key (secret); required in production
 //   PUBLIC_TURNSTILE_SITE_KEY  Cloudflare Turnstile site key (public; used by the page)
-//   ALLOWED_ORIGINS        optional, comma-separated extra origins allowed to call this
+//   KV_REST_API_URL / KV_REST_API_TOKEN  the safety store (added by the Upstash integration)
+//   ALLOWED_ORIGINS            optional, comma-separated extra origins allowed to call this
 //
 // Never logs personal data: only status codes and short reasons.
 
+import { waitUntil } from '@vercel/functions';
 import { validate, type Problem } from '../src/lib/registration.ts';
+import { Store, continueCopying } from '../src/lib/store.ts';
 
 const MAX_BODY = 16 * 1024; // a full team is ~2 KB
 const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 5; // per IP, per server instance
+// Per network address. Generous on purpose: a whole campus Wi-Fi, or a mobile network like Jio,
+// can share one address. Bots are stopped by Turnstile, not by this.
+export const MAX_PER_WINDOW = 60;
 const SAME_LEADER_MS = 10 * 60 * 1000;
+const DELIVER_BUDGET_MS = 45_000;
 
 type Env = Record<string, string | undefined>;
 export type Deps = {
@@ -24,6 +35,8 @@ export type Deps = {
   fetch: typeof fetch;
   hits: Map<string, number[]>;
   leaders: Map<string, number>;
+  /** Keeps background work (copying to Excel) running after the response is sent. */
+  later: (p: Promise<unknown>) => void;
 };
 
 const defaultDeps: Deps = {
@@ -32,6 +45,7 @@ const defaultDeps: Deps = {
   fetch: (...a) => fetch(...a),
   hits: new Map(),
   leaders: new Map(),
+  later: (p) => waitUntil(p),
 };
 
 function json(status: number, body: object): Response {
@@ -50,8 +64,8 @@ function clientIp(req: Request): string {
   return (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown';
 }
 
-/** Best-effort limit per server instance. Turnstile is the real bot protection. */
-function tooMany(deps: Deps, ip: string, now: number): boolean {
+/** Per-instance fallback when the store isn't set up (or doesn't answer). */
+function tooManyLocal(deps: Deps, ip: string, now: number): boolean {
   const list = (deps.hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
   list.push(now);
   deps.hits.set(ip, list);
@@ -100,7 +114,11 @@ export async function handle(req: Request, deps: Deps = defaultDeps): Promise<Re
 
   const now = deps.now();
   const ip = clientIp(req);
-  if (tooMany(deps, ip, now.getTime())) return json(429, { ok: false, error: 'Too many attempts from this network. Please wait a few minutes and try again.' });
+  const store = Store.from(deps.env, deps.fetch);
+  let count: number;
+  try { count = store ? await store.hit(ip, now.getTime()) : 0; } catch { count = 0; }
+  const limited = store && count ? count > MAX_PER_WINDOW : tooManyLocal(deps, ip, now.getTime());
+  if (limited) return json(429, { ok: false, error: 'Too many registrations from this network right now. Please wait a few minutes and try again.' });
 
   const declared = Number(req.headers.get('content-length') ?? 0);
   if (declared > MAX_BODY) return json(413, { ok: false, error: 'That registration is too large.' });
@@ -116,12 +134,45 @@ export async function handle(req: Request, deps: Deps = defaultDeps): Promise<Re
   const result = validate(body, now);
   if ('status' in result) return fail(result);
 
+  const flow = deps.env.REGISTER_FLOW_URL;
+
+  // Safety store path: save first, answer, then copy to Excel in the background.
+  if (store) {
+    let claimed: boolean;
+    try {
+      claimed = await store.claimLeader(result.leaderEmail, result.teamId);
+    } catch (err) {
+      console.error('[register] store unavailable:', (err as Error).message);
+      return json(503, { ok: false, error: "We couldn't save your registration just now. Please press Register again." });
+    }
+    if (!claimed) return json(409, { ok: false, error: 'A team led by this email is already registered. To change anything, email aipulse@universalai.in instead of registering again.' });
+    try {
+      await store.save(result.teamId, result.row);
+    } catch (err) {
+      console.error('[register] save failed:', (err as Error).message);
+      await store.releaseLeader(result.leaderEmail).catch(() => {});
+      return json(503, { ok: false, error: "We couldn't save your registration just now. Please press Register again." });
+    }
+    if (flow) {
+      deps.later(store.deliver(flow, DELIVER_BUDGET_MS, deps.fetch).then(
+        async (r) => {
+          if (r.error) console.error('[register] excel copy paused:', r.error, 'waiting:', r.waiting);
+          else if (r.waiting > 0 && r.delivered > 0) await continueCopying(deps.env, deps.fetch);
+        },
+        (err) => console.error('[register] excel copy failed:', (err as Error).message),
+      ));
+    } else {
+      console.error('[register] REGISTER_FLOW_URL is not set; registration kept in the store, waiting for Excel');
+    }
+    return json(200, { ok: true, teamId: result.teamId, submittedAt: result.submittedAt });
+  }
+
+  // Direct path (no store): the team is told "registered" only after Excel has the row.
   // Same team leader again within a few minutes (double submit or resubmission): refuse.
   const t = now.getTime();
   for (const [k, v] of deps.leaders) if (t - v > SAME_LEADER_MS) deps.leaders.delete(k);
   if (deps.leaders.has(result.leaderEmail)) return json(409, { ok: false, error: 'This team leader registered a team a few minutes ago. If something was wrong, email aipulse@universalai.in instead of registering again.' });
 
-  const flow = deps.env.REGISTER_FLOW_URL;
   if (!flow) {
     console.error('[register] REGISTER_FLOW_URL is not set');
     return json(503, { ok: false, error: "Registrations aren't connected yet. Please try again later." });
@@ -131,7 +182,7 @@ export async function handle(req: Request, deps: Deps = defaultDeps): Promise<Re
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(result.row),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(30000),
     });
     if (!res.ok) {
       console.error('[register] flow answered', res.status);

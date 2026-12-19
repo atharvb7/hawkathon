@@ -31,7 +31,7 @@ const icons: Record<string, string> = {
     <meta name="theme-color" content="#F4F6FB" />
     <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/hawkai.png" as="image" />
+    <link rel="preload" href="/hawkai.webp" as="image" type="image/webp" />
     <script is:inline src="/js/ready.js"></script>
     {turnstileSiteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
   </head>
@@ -70,7 +70,7 @@ const icons: Record<string, string> = {
             </div>
           </div>
           <figure class="mascot">
-            <div class="photo"><img src="/hawkai.png" alt="HawkAI, the Universal AI University mascot, in a blue tracksuit, pointing up" width="207" height="394" fetchpriority="high" /></div>
+            <div class="photo"><picture><source srcset="/hawkai.webp" type="image/webp" /><img src="/hawkai.png" alt="HawkAI, the Universal AI University mascot, in a blue tracksuit, pointing up" width="207" height="394" fetchpriority="high" /></picture></div>
             <a class="chip c1" href="#track-physical" data-open="physical"><span class="mono">Track 01</span><b>Physical AI</b></a>
             <a class="chip c2" href="#track-proactive" data-open="proactive"><span class="mono">Track 02</span><b>Proactive software</b></a>
             <figcaption class="mono">HawkAI, UAI's mascot</figcaption>
@@ -316,7 +316,7 @@ const icons: Record<string, string> = {
                 </label>
                 <div class="privacy">
                   <p class="mono">How we use your details</p>
-                  <p>AI Pulse collects the names, emails, WhatsApp numbers, course, year, college and food preferences in this form only to run Hawkathon 3.0: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal AI University Microsoft 365 account that only the organisers can open. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
+                  <p>AI Pulse collects the names, emails, WhatsApp numbers, course, year, college and food preferences in this form only to run Hawkathon 3.0: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal AI University Microsoft 365 account, with a backup copy in a secure database, and only the organisers can open either. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
                 </div>
                 <label class="check">
                   <input type="checkbox" name="consentShare" required />
