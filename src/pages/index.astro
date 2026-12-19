@@ -316,7 +316,7 @@ const icons: Record<string, string> = {
                 </label>
                 <div class="privacy">
                   <p class="mono">How we use your details</p>
-                  <p>AI Pulse collects the names, emails, WhatsApp numbers, course, year, college and food preferences in this form only to run Hawkathon 3.0: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal AI University Microsoft 365 account that only the organisers can open. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, contact {privacy.contact}.</p>
+                  <p>AI Pulse collects the names, emails, WhatsApp numbers, course, year, college and food preferences in this form only to run Hawkathon 3.0: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal AI University Microsoft 365 account that only the organisers can open. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
                 </div>
                 <label class="check">
                   <input type="checkbox" name="consentShare" required />
@@ -324,7 +324,7 @@ const icons: Record<string, string> = {
                 </label>
                 <label class="check">
                   <input type="checkbox" name="consentAdults" required />
-                  <span>Every team member is 18 or older. (If someone in your team is under 18, contact {privacy.contact} before registering.)</span>
+                  <span>Every team member is 18 or older. (If someone in your team is under 18, email {privacy.contact} before registering.)</span>
                 </label>
                 <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
               </fieldset>
@@ -368,6 +368,7 @@ const icons: Record<string, string> = {
         <p class="foot-slogan">{event.slogan.map((s) => <span>{s}</span>)}</p>
         <div class="foot-cta">
           <p>Hawkathon is the flagship hackathon of {event.university}, run by <a href={event.pulseSite}>AI Pulse</a>, the student AI club.</p>
+          <address class="foot-contact"><a href={`mailto:${event.email}`}>{event.email}</a><span>{event.address}</span></address>
           <a class="btn light" href="#register">Register your team</a>
         </div>
         <div class="foot-row">
@@ -798,6 +799,9 @@ const icons: Record<string, string> = {
   .foot-cta { display: grid; gap: 20px; margin-top: 44px; max-width: 760px; }
   .foot-cta p { color: #D3D9FB; font-size: 17px; }
   .foot-cta .btn { justify-self: start; }
+  .foot-contact { display: grid; gap: 4px; font-style: normal; color: #D3D9FB; font-size: 16px; }
+  .foot-contact a { font-weight: 700; }
+  .privacy a { color: var(--blue); font-weight: 600; }
   .foot-cta a:not(.btn) { color: #fff; }
   .foot-row { margin-top: 64px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, .22); display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center; font-size: 15px; }
   .foot-row .brand { margin: 0; font-size: 17px; }

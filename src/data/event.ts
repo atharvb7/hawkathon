@@ -21,14 +21,16 @@ export const event = {
   teamMax: 5,
   pulseSite: 'https://ai-pulse.fridayy.site',
   instagram: 'https://www.instagram.com/aipulseuai/',
+  email: 'aipulse@universalai.in',
+  address: 'Universal AI University, Kushivali, Karjat',
   description:
     "Hawkathon 3.0 is Universal AI University's flagship hackathon, now in its third year, run by AI Pulse. Teams of 2 to 5, two real-world tracks. Registrations are open from 21 December to 21 January; the grand finale is at UAI, Karjat in mid February.",
 };
 
 // Privacy notice shown next to the form. Confirm these with the club before launch.
 export const privacy = {
-  // Who to contact about your data. Put the club email here when you have one.
-  contact: 'AI Pulse on Instagram, @aipulseuai',
+  // Who to contact about your data.
+  contact: 'aipulse@universalai.in',
   // How long the registration data is kept.
   keepUntil: 'two months after the grand finale, after which it is deleted',
 };
@@ -128,7 +130,7 @@ export const timeline: Stage[] = [
     ],
   },
   { when: 'Early February', title: 'Shortlist', text: 'The strongest teams from both venues move on to the finale.' },
-  { when: 'Mid February', title: 'Grand finale', text: 'Offline at Universal AI University, Karjat.', final: true },
+  { when: 'Mid February', title: 'Grand finale', text: 'Offline at Universal AI University, Kushivali, Karjat.', final: true },
 ];
 
 export const faq: { q: string; a: string }[] = [
@@ -142,7 +144,8 @@ export const faq: { q: string; a: string }[] = [
   { q: 'When can we register?', a: 'From 21 December to 21 January. After that the form closes.' },
   { q: 'Do I need hardware for the Physical AI track?', a: 'Not necessarily. A phone camera, a cheap microcontroller or a simulation is enough to show your idea working.' },
   { q: 'What happens in Round 1?', a: 'You get the problem statements and a fixed time to work on one and present your idea. The best teams from both venues go to the finale.' },
-  { q: 'How do I reach Karjat for the finale?', a: 'Karjat is the last stop on the Central line, so any Karjat local from Mumbai gets you there, and long-distance trains from Pune stop there too. Finalists get directions to campus.' },
+  { q: 'How do I reach Karjat for the finale?', a: 'The finale is at Universal AI University, Kushivali, Karjat. Karjat is the last stop on the Central line, so any Karjat local from Mumbai gets you there, and long-distance trains from Pune stop there too. Finalists get directions from the station to campus.' },
+  { q: 'Who do I contact with a question?', a: 'Email AI Pulse at aipulse@universalai.in, or message @aipulseuai on Instagram.' },
   { q: 'Will there be food?', a: 'Tell us in the form if you want food at the offline rounds and what you eat. That is how we plan the meals.' },
   { q: 'What are the prizes?', a: 'Prizes, judges and the exact dates will be announced soon. Follow AI Pulse on Instagram to hear first.' },
 ];

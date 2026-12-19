@@ -127,5 +127,5 @@ What each column holds: `members` lists the whole team, leader first, one line p
 ## Running registrations
 
 - **Duplicates:** the server blocks quick double submissions, but the same person could still end up in two teams. Before Round 1, use **Conditional Formatting > Highlight Duplicate Values** on `leaderEmail` and search `members` for repeated emails.
-- **Privacy:** the notice on the form says data is kept until two months after the finale (`privacy.keepUntil` in `src/data/event.ts`) and gives a contact (`privacy.contact`; put the club email there when you have one). Delete the sheet's rows when that time comes, and only share it with the organising team.
+- **Privacy:** the notice on the form says data is kept until two months after the finale (`privacy.keepUntil` in `src/data/event.ts`) and gives `aipulse@universalai.in` as the contact (`privacy.contact`). Delete the sheet's rows when that time comes, and only share it with the organising team.
 - **Under 18:** the form requires the leader to confirm every member is 18 or older. If a younger student wants to join, get a parent's consent before registering them by hand.

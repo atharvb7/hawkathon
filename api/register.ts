@@ -119,7 +119,7 @@ export async function handle(req: Request, deps: Deps = defaultDeps): Promise<Re
   // Same team leader again within a few minutes (double submit or resubmission): refuse.
   const t = now.getTime();
   for (const [k, v] of deps.leaders) if (t - v > SAME_LEADER_MS) deps.leaders.delete(k);
-  if (deps.leaders.has(result.leaderEmail)) return json(409, { ok: false, error: 'This team leader registered a team a few minutes ago. If something was wrong, message AI Pulse instead of registering again.' });
+  if (deps.leaders.has(result.leaderEmail)) return json(409, { ok: false, error: 'This team leader registered a team a few minutes ago. If something was wrong, email aipulse@universalai.in instead of registering again.' });
 
   const flow = deps.env.REGISTER_FLOW_URL;
   if (!flow) {
