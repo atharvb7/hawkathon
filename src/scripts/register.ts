@@ -104,7 +104,7 @@ export function startRegister(endpoint: string) {
 
     if (!endpoint) {
       if (import.meta.env.DEV || import.meta.env.PUBLIC_DEMO === 'true') {
-        // Local preview or a shared demo build (PUBLIC_DEMO=true): show the player card without saving anything.
+        // Local preview or a shared demo build (PUBLIC_DEMO=true): show the registration card without saving anything.
         console.info('[hawkathon] PUBLIC_REGISTER_URL not set; not sent anywhere.', entry);
         done(entry);
         return;

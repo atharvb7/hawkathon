@@ -10,7 +10,7 @@ npm run dev        # http://localhost:4322
 npm run build      # production build in dist/
 ```
 
-While `PUBLIC_REGISTER_URL` is empty, `npm run dev` shows the player card without sending anything, so you can try the form. A production build with no URL tells visitors registrations aren't open yet.
+While `PUBLIC_REGISTER_URL` is empty, `npm run dev` shows the registration card without sending anything, so you can try the form. A production build with no URL tells visitors registrations aren't open yet.
 
 ## Where things live
 
@@ -20,8 +20,8 @@ While `PUBLIC_REGISTER_URL` is empty, `npm run dev` shows the player card withou
 | The page | `src/pages/index.astro` |
 | Form logic (sending to Excel) | `src/scripts/register.ts` |
 | Colours, fonts | `src/styles/global.css` |
-| HawkAI mascot image (hero and player card) | `public/hawkai.png` |
-| Player card (share image) | `src/scripts/card.ts` |
+| HawkAI mascot image (hero and registration card) | `public/hawkai.png` |
+| Registration card (share image) | `src/scripts/card.ts` |
 
 ## Connect the form to Excel (Microsoft 365, university account)
 

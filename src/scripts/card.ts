@@ -1,15 +1,18 @@
-// After registering, every player gets a player card sized for Instagram stories (1080 x 1920):
-// HawkAI on a character-select frame, the player's name slammed across, and their squad details.
+// After registering, everyone gets a registration card sized for Instagram stories (1080 x 1920),
+// in the site's "Soar" style: cool paper, UAI blue, HawkAI, flight paths, and their details.
 import type { Entry } from './register';
 
 const C = {
-  blue: '#1E3DDB', volt: '#FFE600', lime: '#8FD43A', ink: '#0A0B1E', white: '#FFFFFF', mist: '#DCE0FF',
+  bg: '#F4F6FB', paper: '#FFFFFF', ink: '#0B1233', ink2: '#3A4270', muted: '#5B6488',
+  blue: '#1E3DDB', blue3: '#0C1A6B', lime: '#86C232', limeInk: '#4C7A12', line: 'rgba(11,18,51,.12)',
 };
+const SANS = 'Archivo, system-ui, sans-serif';
+const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 
 export const TRACK_SHORT: Record<string, string> = {
   'Physical AI': 'Physical AI',
   'Proactive software for untapped businesses': 'Proactive software',
-  'Not sure yet': 'Picking soon',
+  'Not sure yet': 'Choosing soon',
 };
 
 function loadImage(src: string) {
@@ -21,114 +24,100 @@ function loadImage(src: string) {
   });
 }
 
-/** Condensed, leaning, outlined text, like the page's .slam.outlined style. Returns the size used. */
-function slam(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, maxW: number, fill = C.white) {
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** Sets a heavy, wide Archivo font and shrinks it until the text fits maxW. */
+function fit(ctx: CanvasRenderingContext2D, text: string, size: number, maxW: number, weight = 900) {
   let s = size;
-  ctx.font = `${s}px Anton`;
-  while (ctx.measureText(text).width > maxW && s > 40) { s -= 4; ctx.font = `${s}px Anton`; }
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.transform(1, 0, -0.18, 1, 0, 0);
-  ctx.lineJoin = 'round';
-  ctx.fillStyle = C.ink;
-  ctx.fillText(text, s * 0.06, s * 0.06);
-  ctx.lineWidth = s * 0.12;
-  ctx.strokeStyle = C.ink;
-  ctx.strokeText(text, 0, 0);
-  ctx.fillStyle = fill;
-  ctx.fillText(text, 0, 0);
-  ctx.restore();
+  const set = () => { ctx.font = `${weight} ${s}px ${SANS}`; (ctx as any).fontStretch = 'ultra-expanded'; };
+  set();
+  while (ctx.measureText(text).width > maxW && s > 36) { s -= 4; set(); }
   return s;
 }
 
-function tag(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, bg = C.volt) {
-  ctx.font = '700 30px "Chakra Petch"';
-  const w = ctx.measureText(text).width + 40, h = 50;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.transform(1, 0, -0.18, 1, 0, 0);
-  ctx.fillStyle = bg; ctx.strokeStyle = C.ink; ctx.lineWidth = 5;
-  ctx.fillRect(0, 0, w, h); ctx.strokeRect(0, 0, w, h);
-  ctx.restore();
-  ctx.fillStyle = C.ink;
-  ctx.fillText(text, x + 16, y + 36);
-}
-
 export async function drawCard(canvas: HTMLCanvasElement, e: Entry) {
-  const W = 1080, H = 1920;
+  const W = 1080, H = 1920, P = 80;
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d')!;
   await document.fonts.ready;
 
-  // Sky with rays bursting from behind HawkAI, and the zone ring
-  ctx.fillStyle = C.blue; ctx.fillRect(0, 0, W, H);
-  ctx.save();
-  ctx.translate(W / 2, 760);
-  ctx.fillStyle = 'rgba(255,255,255,.08)';
-  for (let a = 0; a < 360; a += 14) {
-    ctx.beginPath(); ctx.moveTo(0, 0);
-    ctx.arc(0, 0, 2000, (a * Math.PI) / 180, ((a + 5) * Math.PI) / 180);
-    ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
-  ctx.save();
-  ctx.setLineDash([24, 18]); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.6)';
-  ctx.beginPath(); ctx.arc(W / 2, 760, 470, 0, Math.PI * 2); ctx.stroke();
-  ctx.restore();
+  // Paper and flight paths
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(30,61,219,.22)';
+  ctx.setLineDash([4, 18]);
+  ctx.beginPath(); ctx.moveTo(-40, 1240); ctx.bezierCurveTo(300, 1180, 520, 880, 760, 820); ctx.bezierCurveTo(940, 770, 1040, 560, 1140, 380); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(134,194,50,.55)';
+  ctx.beginPath(); ctx.moveTo(-40, 1340); ctx.bezierCurveTo(360, 1300, 600, 1000, 820, 940); ctx.bezierCurveTo(980, 900, 1060, 720, 1140, 560); ctx.stroke();
 
   // Header
-  slam(ctx, 'HAWKATHON', 80, 190, 150, W - 160);
-  tag(ctx, 'SEASON 01', 80, 230);
+  ctx.fillStyle = C.lime; ctx.beginPath(); ctx.arc(P + 12, P + 26, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.ink; ctx.font = `900 44px ${SANS}`; (ctx as any).fontStretch = 'ultra-expanded';
+  ctx.fillText('Hawkathon', P + 40, P + 42);
+  ctx.fillStyle = C.muted; ctx.font = `500 26px ${MONO}`; (ctx as any).fontStretch = 'normal';
+  const ed = 'UAI · 2027';
+  ctx.fillText(ed, W - P - ctx.measureText(ed).width, P + 38);
 
-  // HawkAI on the character-select frame
-  const fw = 440, fh = 700, fx = (W - fw) / 2 + 30, fy = 330;
+  // HawkAI photo card
+  const pw = 500, ph = Math.round(pw * 394 / 207), px = (W - pw) / 2, py = 190;
   ctx.save();
-  ctx.translate(fx, fy);
-  ctx.transform(1, 0, -0.1, 1, 0, 0);
-  ctx.fillStyle = C.ink; ctx.fillRect(26, 26, fw, fh);
-  ctx.fillStyle = C.volt; ctx.fillRect(18, 18, fw, fh);
-  const g = ctx.createLinearGradient(0, 0, 0, fh);
-  g.addColorStop(0, '#FCFDFD'); g.addColorStop(1, '#F2F6FC');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, fw, fh);
-  ctx.save();
-  ctx.beginPath(); ctx.rect(0, 0, fw, fh); ctx.clip();
-  try {
-    const img = await loadImage('/hawkai.png');
-    const ih = fh * 1.04, iw = ih * (img.width / img.height);
-    ctx.transform(1, 0, 0.1, 1, 0, 0);
-    ctx.drawImage(img, (fw - iw) / 2 - 30, fh - ih + 6, iw, ih);
-  } catch {}
+  ctx.shadowColor = 'rgba(30,61,219,.22)'; ctx.shadowBlur = 80; ctx.shadowOffsetY = 30;
+  roundRect(ctx, px, py, pw, ph, 44); ctx.fillStyle = C.paper; ctx.fill();
   ctx.restore();
-  ctx.lineWidth = 8; ctx.strokeStyle = C.ink; ctx.strokeRect(0, 0, fw, fh);
+  ctx.save();
+  roundRect(ctx, px, py, pw, ph, 44); ctx.clip();
+  try { const img = await loadImage('/hawkai.png'); ctx.drawImage(img, px, py, pw, ph); } catch {}
   ctx.restore();
 
-  // Player block
-  const by = fy + fh + 90;
+  // Track chip over the photo
+  const track = TRACK_SHORT[e.track] ?? e.track;
+  ctx.font = `800 34px ${SANS}`; (ctx as any).fontStretch = 'normal';
+  const cw = Math.max(ctx.measureText(track).width, 150) + 56;
+  const cx = px - 60, cy = py + 160;
+  ctx.save();
+  ctx.shadowColor = 'rgba(11,18,51,.16)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
+  roundRect(ctx, cx, cy, cw, 112, 26); ctx.fillStyle = C.paper; ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = C.muted; ctx.font = `500 22px ${MONO}`; ctx.fillText('TRACK', cx + 28, cy + 42);
+  ctx.fillStyle = e.track.startsWith('Proactive') ? C.limeInk : C.blue; ctx.font = `800 34px ${SANS}`;
+  ctx.fillText(track, cx + 28, cy + 86);
+
+  // Name and details on a white panel
+  const by = py + ph + 70;
+  roundRect(ctx, P - 20, by, W - 2 * (P - 20), H - by - P + 20, 44);
+  ctx.fillStyle = C.paper; ctx.fill();
+  ctx.fillStyle = C.blue; ctx.font = `500 26px ${MONO}`; ctx.fillText("YOU'RE REGISTERED", P + 30, by + 74);
+  const first = e.fullName.trim();
+  const size = fit(ctx, first, 96, W - 2 * P - 60);
   ctx.fillStyle = C.ink;
-  ctx.fillRect(0, by, W, H - by);
-  tag(ctx, 'PLAYER READY', 80, by + 50, C.lime);
-  const size = slam(ctx, e.fullName.toUpperCase(), 80, by + 230, 150, W - 160, C.volt);
+  ctx.fillText(first, P + 30, by + 74 + size + 6);
 
   const rows: [string, string][] = [
     ['FROM', e.university],
-    ['LOADOUT', TRACK_SHORT[e.track] ?? e.track],
-    ['DROP', e.round1 === 'Online' ? 'Online drop, mid January' : 'Campus drop, mid January'],
-    ['SQUAD', e.teamName || 'Solo'],
+    ['ROUND 1', e.round1 === 'Online' ? 'Online, mid January' : 'On campus, mid January'],
+    ['TEAM', e.teamName || 'Solo'],
   ];
-  let y = by + 230 + Math.max(40, size * 0.25) + 50;
+  let y = by + 74 + size + 90;
+  (ctx as any).fontStretch = 'normal';
   for (const [k, v] of rows) {
-    ctx.fillStyle = C.lime;
-    ctx.font = '700 30px "Chakra Petch"';
-    ctx.fillText(k, 80, y);
-    ctx.fillStyle = C.white;
-    ctx.font = '700 40px "Chakra Petch"';
-    ctx.fillText(v, 290, y, W - 370);
-    y += 66;
+    ctx.fillStyle = C.muted; ctx.font = `500 24px ${MONO}`; ctx.fillText(k, P + 30, y);
+    ctx.fillStyle = C.ink2; ctx.font = `700 36px ${SANS}`; ctx.fillText(v, P + 250, y + 2, W - 2 * P - 280);
+    y += 64;
   }
 
-  ctx.fillStyle = C.mist;
-  ctx.font = '700 30px "Chakra Petch"';
-  ctx.fillText(e.registrationId, 80, H - 80);
-  const r = 'FINAL CIRCLE: KARJAT';
-  ctx.fillText(r, W - 80 - ctx.measureText(r).width, H - 80);
+  // Footer: slogan and ID
+  ctx.fillStyle = C.blue; ctx.font = `800 34px ${SANS}`;
+  ctx.fillText('Soar high. Soar far.', P + 30, H - P - 52);
+  ctx.fillStyle = C.muted; ctx.font = `500 24px ${MONO}`;
+  ctx.fillText(e.registrationId, W - P - 30 - ctx.measureText(e.registrationId).width, H - P - 54);
 }
