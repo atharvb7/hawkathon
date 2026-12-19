@@ -29,14 +29,20 @@ export const format = [
   { title: 'Grand finale', text: 'Mid February. The shortlisted teams meet at UAI, Karjat, to build, present and win.' },
 ];
 
+// Problem statement categories (the tracks). Each shows as a box on the page; clicking it opens
+// that category's problem statements.
+// - To add a problem statement: add { title, text } to a category's `problems` list.
+// - To add a category: copy a whole block below, give it a new `id` and `num`, and fill it in.
+//   The page lays out any number of categories and alternates their colours.
 export type Track = {
-  id: 'physical' | 'proactive';
+  id: string;
   num: string;
   name: string;
   pitch: string;
+  short: string;
   plain: string;
   goodFit: string[];
-  examples: { title: string; text: string }[];
+  problems: { title: string; text: string }[];
   youCould: string;
 };
 
@@ -46,10 +52,11 @@ export const tracks: Track[] = [
     num: '01',
     name: 'Physical AI',
     pitch: 'AI that gets off the screen.',
+    short: 'Make something that sees, senses or moves in the real world: cameras, sensors, motors, small robots.',
     plain:
       'Most AI lives inside a phone or a laptop. Physical AI can see, hear and move things in the real world, using a camera, a sensor, a motor or a small robot. Spot a real-world problem and make something that notices it and does something about it.',
     goodFit: ['Sensors and boards', 'Cameras and vision', 'Testing in the real world'],
-    examples: [
+    problems: [
       { title: 'The canteen queue', text: 'A camera that counts the people waiting and tells everyone the best time to go for lunch.' },
       { title: 'The thirsty plant', text: 'A small device that checks the soil, waters the plant only when it needs it, and tells you why.' },
       { title: 'The confusing bin', text: 'A dustbin that looks at what you throw away and sorts it into wet and dry waste by itself.' },
@@ -61,10 +68,11 @@ export const tracks: Track[] = [
     num: '02',
     name: 'Proactive software for untapped businesses',
     pitch: "Software that doesn't wait to be opened.",
+    short: 'Software that works on its own for kirana shops, tailors, farmers and other businesses software never reached.',
     plain:
       "Normal apps wait for you to open them, tap around and type things in. The kirana store owner, the tailor, the tiffin aunty and the farmer have no time for that, so software never really worked for them. Make software that does the work on its own: it notices what's happening, then acts or reminds them, often right inside WhatsApp.",
     goodFit: ['Coding and automation', 'WhatsApp and chat bots', 'Talking to real users'],
-    examples: [
+    problems: [
       { title: 'The kirana shop', text: "Notices which items are running low and drafts tomorrow's order to the supplier, ready to send." },
       { title: 'The tailor', text: 'Messages customers when their clothes are ready and gently reminds them about pending payments.' },
       { title: 'The farmer', text: 'Sends a voice note in Marathi when rain is coming or when the mandi price is good enough to sell.' },

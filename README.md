@@ -16,7 +16,7 @@ While `PUBLIC_REGISTER_URL` is empty, `npm run dev` shows the registration card 
 
 | What | File |
 | --- | --- |
-| Dates, tracks, problem statements, route, FAQ | `src/data/event.ts` |
+| Dates, problem statement categories and problem statements, timeline, FAQ | `src/data/event.ts` (see the note above `tracks` for adding more) |
 | The page | `src/pages/index.astro` |
 | Form logic (sending to Excel) | `src/scripts/register.ts` |
 | Colours, fonts | `src/styles/global.css` |

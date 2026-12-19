@@ -74,8 +74,8 @@ const icons: Record<string, string> = {
           </div>
           <figure class="mascot">
             <div class="photo"><img src="/hawkai.png" alt="HawkAI, the Universal AI University mascot, in a blue tracksuit, pointing up" width="207" height="394" fetchpriority="high" /></div>
-            <a class="chip c1" href="#track-physical"><span class="mono">Track 01</span><b>Physical AI</b></a>
-            <a class="chip c2" href="#track-proactive"><span class="mono">Track 02</span><b>Proactive software</b></a>
+            <a class="chip c1" href="#track-physical" data-open="physical"><span class="mono">Track 01</span><b>Physical AI</b></a>
+            <a class="chip c2" href="#track-proactive" data-open="proactive"><span class="mono">Track 02</span><b>Proactive software</b></a>
             <figcaption class="mono">HawkAI, UAI's mascot</figcaption>
           </figure>
         </div>
@@ -106,38 +106,60 @@ const icons: Record<string, string> = {
         </div>
       </section>
 
-      <!-- TRACKS -->
+      <!-- TRACKS: problem statement categories -->
       <section class="s tracks" id="tracks" aria-labelledby="tracks-title">
         <div class="wrap">
           <div class="s-head">
-            <p class="mono">The tracks</p>
-            <h2 id="tracks-title" class="h2">Two problems worth solving.</h2>
-            <p class="lede">Your team picks one. The examples show the kind of problem you'll work on; the final problem statements go to every registered team before Round 1.</p>
+            <p class="mono">Problem statements</p>
+            <h2 id="tracks-title" class="h2">Pick a category.</h2>
+            <p class="lede">Each category has its own problem statements. Open one to see them. More problem statements will be added before Round 1.</p>
           </div>
-          <div class="track-grid">
-            {tracks.map((t) => (
-              <article class:list={['track', t.id]} id={`track-${t.id}`} aria-labelledby={`t-${t.id}`}>
-                <header>
+          <ul class="cats">
+            {tracks.map((t, i) => (
+              <li>
+                <button type="button" class:list={['cat', { alt: i % 2 === 1 }]} id={`track-${t.id}`} data-open={t.id} aria-haspopup="dialog" aria-controls={`cat-${t.id}`}>
                   <span class="num">{t.num}</span>
-                  <div>
-                    <h3 id={`t-${t.id}`}>{t.name}</h3>
-                    <p class="pitch">{t.pitch}</p>
-                  </div>
-                </header>
-                <p class="plain">{t.plain}</p>
-                <div class="fit">
-                  <p class="mono">Good fit if you like</p>
-                  <ul>{t.goodFit.map((g) => <li>{g}</li>)}</ul>
-                </div>
-                <p class="mono ex-label">Example problems</p>
-                <ul class="examples">
-                  {t.examples.map((e) => (<li><b>{e.title}</b><span>{e.text}</span></li>))}
-                </ul>
-                <p class="could">{t.youCould}</p>
-              </article>
+                  <span class="cat-name">{t.name}</span>
+                  <span class="pitch">{t.pitch}</span>
+                  <span class="cat-short">{t.short}</span>
+                  <span class="cat-foot">
+                    <span class="mono">{t.problems.length} problem {t.problems.length === 1 ? 'statement' : 'statements'}</span>
+                    <span class="cat-open">View problem statements<i aria-hidden="true"></i></span>
+                  </span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
+
+        {tracks.map((t, i) => (
+          <dialog class:list={['sheet', { alt: i % 2 === 1 }]} id={`cat-${t.id}`} aria-labelledby={`cat-${t.id}-title`}>
+            <div class="sheet-in">
+              <header class="sheet-head">
+                <span class="num">{t.num}</span>
+                <div>
+                  <p class="mono">Category</p>
+                  <h3 id={`cat-${t.id}-title`}>{t.name}</h3>
+                  <p class="pitch">{t.pitch}</p>
+                </div>
+                <button type="button" class="close" data-close aria-label="Close"><i aria-hidden="true"></i></button>
+              </header>
+              <p class="plain">{t.plain}</p>
+              <div class="fit">
+                <p class="mono">Good fit if you like</p>
+                <ul>{t.goodFit.map((g) => <li>{g}</li>)}</ul>
+              </div>
+              <p class="mono ps-label">Problem statements</p>
+              <ol class="ps">
+                {t.problems.map((p, n) => (
+                  <li><span class="mono">PS {String(n + 1).padStart(2, '0')}</span><b>{p.title}</b><span class="ps-text">{p.text}</span></li>
+                ))}
+              </ol>
+              <p class="could">{t.youCould}</p>
+              <a class="btn sheet-cta" href="#register" data-close data-track={t.name}>Register for this category</a>
+            </div>
+          </dialog>
+        ))}
       </section>
 
       <!-- TEAM -->
@@ -358,6 +380,26 @@ const icons: Record<string, string> = {
       addEventListener('scroll', onScroll, { passive: true });
       onScroll();
 
+      // Category boxes (and the hero's track labels) open that category's problem statements.
+      document.querySelectorAll<HTMLElement>('[data-open]').forEach((el) => {
+        el.addEventListener('click', (ev) => {
+          const d = document.getElementById(`cat-${el.dataset.open}`) as HTMLDialogElement | null;
+          if (!d?.showModal) return;
+          ev.preventDefault();
+          d.showModal();
+        });
+      });
+      document.querySelectorAll<HTMLDialogElement>('dialog.sheet').forEach((d) => {
+        d.querySelectorAll<HTMLElement>('[data-close]').forEach((b) => b.addEventListener('click', () => {
+          // "Register for this category" also picks that track in the form.
+          const pick = b.dataset.track && document.querySelector<HTMLInputElement>(`input[name="track"][value="${CSS.escape(b.dataset.track)}"]`);
+          if (pick) { pick.checked = true; pick.dispatchEvent(new Event('change', { bubbles: true })); }
+          d.close();
+        }));
+        // Click on the dimmed backdrop closes it.
+        d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); });
+      });
+
       // The timeline's flight path draws itself as the section comes into view.
       const tl = document.querySelector('.timeline');
       if (tl) new IntersectionObserver(([e], o) => { if (e.isIntersecting) { tl.classList.add('in'); o.disconnect(); } }, { threshold: .25 }).observe(tl);
@@ -520,26 +562,72 @@ const icons: Record<string, string> = {
       radial-gradient(50% 50% at 100% 60%, rgba(134, 194, 50, 0.29), transparent 70%),
       radial-gradient(40% 40% at 30% 100%, rgba(30, 61, 219, 0.16), transparent 70%),
       linear-gradient(180deg, #F1F4FE, #EEF3FB); }
-  .track-grid { display: grid; gap: 20px; margin-top: 48px; }
-  .track { background: var(--paper); border-radius: var(--radius); padding: 26px 22px 28px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 18px; position: relative; overflow: hidden; }
-  .track::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--blue); }
-  .track.proactive::before { background: var(--lime); }
-  .track header { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; }
-  .num { font: 900 54px/0.9 var(--f-sans); font-stretch: 125%; letter-spacing: -.04em; color: var(--blue); }
-  .proactive .num { color: var(--lime-ink); }
-  .track h3 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 850; font-stretch: 112%; line-height: 1.1; letter-spacing: -.02em; }
-  .pitch { margin-top: 6px; font-weight: 700; color: var(--blue); }
-  .proactive .pitch { color: var(--lime-ink); }
+  /* Category boxes: any number of them, laid out automatically. Odd ones are blue, even ones lime. */
+  .cats { list-style: none; padding: 0; margin: 48px 0 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  .cats li { display: flex; }
+  .cat { --accent: var(--blue); --accent-ink: var(--blue);
+    position: relative; overflow: hidden; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left;
+    padding: 30px 24px 24px; border: 0; border-radius: var(--radius); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer;
+    box-shadow: 0 0 0 1px var(--line), 0 14px 40px rgba(30, 61, 219, .07);
+    transition: transform .3s var(--ease-out), box-shadow .3s var(--ease-out); }
+  .cat.alt { --accent: var(--lime); --accent-ink: var(--lime-ink); }
+  .cat::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--accent); }
+  .cat::after { content: ""; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent); transition: transform .5s var(--ease-out); }
+  .cat:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), 0 24px 50px rgba(30, 61, 219, .14); }
+  .cat:hover::after { transform: scale(1.3); }
+  .num { font: 900 54px/0.9 var(--f-sans); font-stretch: 125%; letter-spacing: -.04em; color: var(--accent-ink, var(--blue)); }
+  .cat-name { font-size: clamp(24px, 2.6vw, 30px); font-weight: 850; font-stretch: 112%; line-height: 1.12; letter-spacing: -.02em; margin-top: 6px; }
+  .pitch { font-weight: 700; color: var(--accent-ink, var(--blue)); }
+  .cat-short { color: var(--muted); max-width: 46ch; }
+  .cat-foot { margin-top: auto; padding-top: 16px; width: 100%; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+  .cat-open { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--accent-ink); }
+  .cat-open i { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, transparent); position: relative; transition: transform .3s var(--ease-out); }
+  .cat-open i::before, .cat-open i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; margin: -1px 0 0 -6px; border-radius: 2px; background: currentColor; }
+  .cat-open i::after { transform: rotate(90deg); }
+  .cat:hover .cat-open i { transform: rotate(90deg); }
+  @media (min-width: 980px) { .cat { padding: 38px 34px 30px; } }
+
+  /* Category panel: centred on desktop, slides up from the bottom on phones. */
+  .sheet { --accent: var(--blue); --accent-ink: var(--blue);
+    width: min(760px, 100%); max-height: min(88vh, 900px); margin: auto; padding: 0; border: 0; border-radius: var(--radius);
+    background: var(--paper); color: var(--ink); box-shadow: 0 40px 120px rgba(11, 18, 51, .35); overflow: auto; overscroll-behavior: contain; }
+  .sheet.alt { --accent: var(--lime); --accent-ink: var(--lime-ink); }
+  .sheet::backdrop { background: rgba(11, 18, 51, .45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .sheet[open] { animation: sheet-in .35s var(--ease-out); }
+  .sheet[open]::backdrop { animation: fade-in .35s ease; }
+  @keyframes sheet-in { from { opacity: 0; transform: translateY(24px) scale(.98); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  .sheet-in { position: relative; display: grid; gap: 18px; padding: 28px 22px 26px; border-top: 5px solid var(--accent); }
+  .sheet-head { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: start; }
+  .sheet-head h3 { font-size: clamp(24px, 3vw, 32px); font-weight: 850; font-stretch: 112%; line-height: 1.12; letter-spacing: -.02em; margin-top: 2px; }
+  .sheet-head .pitch { margin-top: 6px; }
+  .close { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--bg); cursor: pointer; position: relative; color: var(--ink); }
+  .close:hover { background: #E6EAF6; }
+  .close i::before, .close i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 2px; margin: -1px 0 0 -8px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
+  .close i::after { transform: rotate(-45deg); }
   .plain { color: var(--ink-2); }
   .fit ul { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .fit li { padding: 7px 12px; border-radius: 999px; background: var(--bg); font-size: 14px; font-weight: 600; color: var(--ink-2); }
-  .ex-label { margin-bottom: -6px; }
-  .examples { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
-  .examples li { display: grid; gap: 2px; padding: 14px 0; border-top: 1px solid var(--line); }
-  .examples b { font-weight: 800; }
-  .examples span { color: var(--muted); font-size: 15px; }
-  .could { margin-top: auto; padding: 14px 16px; border-radius: 14px; background: var(--bg); font-size: 15px; color: var(--ink-2); }
-  @media (min-width: 980px) { .track-grid { grid-template-columns: 1fr 1fr; gap: 24px; } .track { padding: 34px 34px 36px; } }
+  .ps-label { margin-bottom: -6px; }
+  .ps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .ps li { display: grid; gap: 4px; padding: 16px 18px; border-radius: 16px; background: var(--bg); box-shadow: inset 3px 0 0 var(--accent); }
+  .ps li .mono { color: var(--accent-ink); }
+  .ps b { font-size: 17px; font-weight: 800; }
+  .ps-text { color: var(--muted); font-size: 15px; }
+  .could { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 10%, white); font-size: 15px; color: var(--ink-2); }
+  .sheet-cta { justify-self: start; }
+  @media (min-width: 760px) { .sheet-in { padding: 36px 36px 34px; } }
+  @media (max-width: 759px) {
+    .sheet { width: 100%; max-width: none; max-height: 90vh; margin: auto 0 0; border-radius: var(--radius) var(--radius) 0 0; }
+    .sheet[open] { animation: sheet-up .35s var(--ease-out); }
+    @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+    .sheet-in { padding-bottom: max(26px, env(safe-area-inset-bottom, 0px)); }
+    .sheet-head { grid-template-columns: auto 1fr; }
+    .sheet-head .close { position: absolute; top: 16px; right: 16px; }
+    .sheet-head > div { padding-right: 40px; }
+    .sheet-cta { justify-self: stretch; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sheet[open], .sheet[open]::backdrop { animation: none; } }
 
   /* TEAM */
   .team { background:
