@@ -4,17 +4,25 @@
 
 export const event = {
   name: 'Hawkathon',
-  edition: '2027',
+  edition: '3.0',          // third year of Hawkathon
+  year: '2027',
   host: 'AI Pulse',
   university: 'Universal AI University',
   place: 'Karjat',
   slogan: ['Soar high.', 'Soar far.', 'Soar fast.', 'Soar strong.'],
-  // Used for the "Round 1 in N days" countdown.
-  round1Date: '2027-01-15T09:00:00+05:30',
+  // Registration window (India time). Before it opens or after it closes, the form can't be sent.
+  registration: {
+    opens: '2026-12-21T00:00:00+05:30',
+    closes: '2027-01-21T23:59:59+05:30',
+    opensLabel: '21 December',
+    closesLabel: '21 January',
+  },
+  teamMin: 2,
+  teamMax: 5,
   pulseSite: 'https://ai-pulse.fridayy.site',
   instagram: 'https://www.instagram.com/aipulseuai/',
   description:
-    "Hawkathon is Universal AI University's flagship hackathon, run by AI Pulse. Teams of up to four, two real-world tracks, Round 1 in mid January and the grand finale at UAI, Karjat in mid February.",
+    "Hawkathon 3.0 is Universal AI University's flagship hackathon, now in its third year, run by AI Pulse. Teams of 2 to 5, two real-world tracks. Registrations are open from 21 December to 21 January; the grand finale is at UAI, Karjat in mid February.",
 };
 
 // Registrations are POSTed as JSON to this URL (a Power Automate flow that adds a row
@@ -23,9 +31,9 @@ export const registerUrl: string = import.meta.env.PUBLIC_REGISTER_URL ?? '';
 
 // How it works: a real sequence, so it's numbered on the page.
 export const format = [
-  { title: 'Form a team', text: 'One to four people, any year, any college. First-years are welcome. You can also come solo.' },
-  { title: 'Pick a track', text: 'Choose Physical AI or proactive software for untapped businesses. Both are explained in plain words below.' },
-  { title: 'Round 1', text: 'Mid January. Online for students from other colleges, on campus for Universal AI University students.' },
+  { title: 'Form a team', text: 'Two to five people, any year, any college. First-years are welcome. The team leader registers the whole team.' },
+  { title: 'Pick a category', text: 'Choose Physical AI or proactive software for untapped businesses, then read its problem statements below.' },
+  { title: 'Round 1', text: 'Late January, after registrations close. Online for teams from other colleges, on campus for Universal AI University teams.' },
   { title: 'Grand finale', text: 'Mid February. The shortlisted teams meet at UAI, Karjat, to build, present and win.' },
 ];
 
@@ -98,11 +106,12 @@ export type Stage = {
   final?: boolean;
 };
 
+// Round 1 and the shortlist are rough until the exact dates are fixed.
 export const timeline: Stage[] = [
-  { when: 'Now', title: 'Registrations open', text: 'Every team member registers on their own, using the same team name.', now: true },
-  { when: 'Early January', title: 'Registrations close', text: 'Problem statements and the exact Round 1 date are sent to everyone registered.' },
+  { when: '21 December', title: 'Registrations open', text: 'The team leader registers the whole team, with every member’s details.', now: true },
+  { when: '21 January', title: 'Registrations close', text: 'The exact Round 1 date and instructions are sent to every registered team.' },
   {
-    when: 'Mid January',
+    when: 'Late January',
     title: 'Round 1',
     text: 'Same problems, two venues.',
     split: [
@@ -110,7 +119,7 @@ export const timeline: Stage[] = [
       { title: 'On campus', text: 'Universal AI University students' },
     ],
   },
-  { when: 'Late January', title: 'Shortlist', text: 'The strongest teams from both venues move on to the finale.' },
+  { when: 'Early February', title: 'Shortlist', text: 'The strongest teams from both venues move on to the finale.' },
   { when: 'Mid February', title: 'Grand finale', text: 'Offline at Universal AI University, Karjat.', final: true },
 ];
 
@@ -119,8 +128,10 @@ export const faq: { q: string; a: string }[] = [
     q: "I'm in first year and I've barely coded. Can I take part?",
     a: 'Yes. The problems are written so a first-year can understand them, and a clear idea explained well counts as much as clever code. Teaming up with a senior helps.',
   },
-  { q: 'Who can take part?', a: 'Any student from any college or university. UAI students do Round 1 on campus. Everyone else does Round 1 online.' },
-  { q: 'How big can a team be?', a: 'One to four people. Every team member registers on their own using exactly the same team name, so we can group you.' },
+  { q: 'Who can take part?', a: 'Any student from any college or university. UAI teams do Round 1 on campus. Everyone else does Round 1 online.' },
+  { q: 'How big can a team be?', a: 'Two to five people. Solo entries are not allowed, so find at least one teammate.' },
+  { q: 'Who fills in the registration form?', a: 'Only the team leader. They fill in their own details and the details of every other member, so the team is registered once.' },
+  { q: 'When can we register?', a: 'From 21 December to 21 January. After that the form closes.' },
   { q: 'Do I need hardware for the Physical AI track?', a: 'Not necessarily. A phone camera, a cheap microcontroller or a simulation is enough to show your idea working.' },
   { q: 'What happens in Round 1?', a: 'You get the problem statements and a fixed time to work on one and present your idea. The best teams from both venues go to the finale.' },
   { q: 'How do I reach Karjat for the finale?', a: 'Karjat is the last stop on the Central line, so any Karjat local from Mumbai gets you there, and long-distance trains from Pune stop there too. Finalists get directions to campus.' },

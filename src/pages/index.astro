@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import { event, format, tracks, roles, timeline, faq, years } from '../data/event';
 
-const title = 'Hawkathon 2027 | Universal AI University';
+const title = 'Hawkathon 3.0 | Universal AI University';
 const canonical = new URL('/', Astro.site);
 
 // Small line icons for the team roles.
@@ -43,7 +43,7 @@ const icons: Record<string, string> = {
 
     <header class="nav" data-nav>
       <div class="wrap nav-in">
-        <a class="brand" href="#top" aria-label="Hawkathon, back to top"><i aria-hidden="true"></i>Hawkathon</a>
+        <a class="brand" href="#top" aria-label="Hawkathon 3.0, back to top"><i aria-hidden="true"></i>Hawkathon<span class="brand-ver">3.0</span></a>
         <nav class="nav-links" aria-label="Sections">
           <a href="#format">Format</a>
           <a href="#tracks">Tracks</a>
@@ -63,10 +63,10 @@ const icons: Record<string, string> = {
         </svg>
         <div class="wrap hero-in">
           <div class="hero-copy">
-            <p class="mono">Universal AI University · Flagship hackathon · {event.edition}</p>
-            <h1 id="hero-title" class="wordmark">Hawk<span>athon</span></h1>
+            <p class="mono">Universal AI University · Flagship hackathon · Third edition</p>
+            <h1 id="hero-title" class="wordmark">Hawk<span>athon<sup class="ver">3.0</sup></span></h1>
             <p class="slogan">{event.slogan.map((s) => <span>{s}</span>)}</p>
-            <p class="hero-line">Teams of up to four take on two real-world tracks. Round 1 in mid January, grand finale on campus in Karjat in mid February. Run by AI Pulse, the student AI club.</p>
+            <p class="hero-line">Teams of 2 to 5 take on two real-world tracks. Registrations are open from 21 December to 21 January, and the grand finale is on campus in Karjat in mid February. Run by AI Pulse, the student AI club.</p>
             <div class="cta">
               <a class="btn" href="#register">Register your team</a>
               <a class="btn ghost" href="#tracks">See the tracks</a>
@@ -80,10 +80,10 @@ const icons: Record<string, string> = {
           </figure>
         </div>
         <dl class="wrap facts">
-          <div><dt class="mono">Round 1</dt><dd>Mid January</dd></div>
+          <div><dt class="mono">Registrations</dt><dd>21 Dec to 21 Jan</dd></div>
+          <div><dt class="mono">Team size</dt><dd>2 to 5</dd></div>
           <div><dt class="mono">Grand finale</dt><dd>Mid February</dd></div>
-          <div><dt class="mono">Team size</dt><dd>1 to 4</dd></div>
-          <div><dt class="mono">Round 1 starts in</dt><dd data-countdown>a few weeks</dd></div>
+          <div><dt class="mono" data-countdown-label>Registrations close in</dt><dd data-countdown>a few weeks</dd></div>
         </dl>
       </section>
 
@@ -168,7 +168,7 @@ const icons: Record<string, string> = {
           <div class="s-head">
             <p class="mono">Building a team</p>
             <h2 id="team-title" class="h2">Strong teams cover four skills.</h2>
-            <p class="lede">With four people, give everyone a role. With fewer, each of you covers more than one. Nobody needs to be an expert.</p>
+            <p class="lede">With two or three people, each of you covers more than one skill. With four or five, give everyone a role. Nobody needs to be an expert.</p>
           </div>
           <ul class="roles">
             {roles.map((r) => (
@@ -214,85 +214,100 @@ const icons: Record<string, string> = {
         <div class="wrap reg-grid">
           <div class="reg-intro">
             <p class="mono">Registration</p>
-            <h2 id="reg-title" class="h2">Register for Hawkathon.</h2>
-            <p class="lede">It takes about two minutes. If you're a team, every member registers on their own with the same team name.</p>
+            <h2 id="reg-title" class="h2">Register your team.</h2>
+            <p class="lede">The team leader registers the whole team, once. Teams have 2 to 5 members. Registrations are open from 21 December to 21 January.</p>
             <ol class="after">
-              <li>You get a registration ID and a card you can share.</li>
-              <li>Problem statements and the Round 1 date come to your email and WhatsApp.</li>
-              <li>Round 1 in mid January, then the finale at UAI, Karjat.</li>
+              <li>Pick a team leader. Only they fill in this form, for the whole team.</li>
+              <li>Keep everyone's name, email, WhatsApp number, course and year handy.</li>
+              <li>You get a team ID and a card to share. The Round 1 date and instructions come by email and WhatsApp.</li>
             </ol>
           </div>
 
           <div class="panel">
             <form class="form" data-register novalidate>
               <fieldset>
-                <legend>About you</legend>
-                <label class="field"><span>Full name</span><input name="fullName" autocomplete="name" required maxlength="80" /></label>
-                <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" required maxlength="120" /></label>
-                <label class="field"><span>WhatsApp number</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[+]?[0-9 ]{10,15}" placeholder="10-digit number" /></label>
+                <legend>Your team</legend>
                 <div class="two">
-                  <label class="field"><span>Course</span><input name="course" required maxlength="60" placeholder="e.g. BTech CSE" /></label>
-                  <label class="field"><span>Year</span>
-                    <select name="year" required>
+                  <label class="field"><span>Team name</span><input name="teamName" required maxlength="40" /></label>
+                  <label class="field"><span>Team size</span>
+                    <select name="teamSize" required>
                       <option value="" selected disabled>Choose</option>
-                      {years.map((y) => <option>{y}</option>)}
+                      {Array.from({ length: event.teamMax - event.teamMin + 1 }, (_, i) => event.teamMin + i).map((n) => <option value={n}>{n} members</option>)}
                     </select>
                   </label>
+                </div>
+                <p class="sub">Category</p>
+                <div class="choices stack">
+                  {tracks.map((t) => (<label class="choice"><input type="radio" name="track" value={t.name} required /><span>{t.name}</span></label>))}
+                  <label class="choice"><input type="radio" name="track" value="Not sure yet" /><span>Not sure yet</span></label>
                 </div>
               </fieldset>
 
               <fieldset>
-                <legend>Are you a Universal AI University student?</legend>
+                <legend>Is your team from Universal AI University?</legend>
                 <div class="choices">
-                  <label class="choice"><input type="radio" name="fromUai" value="Yes" required /><span>Yes, I'm at UAI</span></label>
+                  <label class="choice"><input type="radio" name="fromUai" value="Yes" required /><span>Yes, we're at UAI</span></label>
                   <label class="choice"><input type="radio" name="fromUai" value="No" /><span>No, another college</span></label>
                 </div>
-                <p class="reveal note" data-when="fromUai=Yes" hidden>You'll do Round 1 offline, on campus.</p>
+                <p class="reveal note" data-when="fromUai=Yes" hidden>Your team does Round 1 offline, on campus.</p>
                 <div class="reveal" data-when="fromUai=No" hidden>
-                  <p class="note">You'll do Round 1 online.</p>
+                  <p class="note">Your team does Round 1 online.</p>
                   <label class="field"><span>College or university</span><input name="university" required maxlength="120" autocomplete="organization" /></label>
                   <label class="field"><span>City</span><input name="city" required maxlength="60" /></label>
                 </div>
               </fieldset>
 
               <fieldset>
-                <legend>Your team</legend>
-                <div class="two">
-                  <label class="field"><span>Team name <em>(skip if solo)</em></span><input name="teamName" maxlength="40" /></label>
-                  <label class="field"><span>Team size</span>
-                    <select name="teamSize" required>
-                      <option value="" selected disabled>Choose</option>
-                      <option value="1">Just me</option>
-                      <option>2</option><option>3</option><option>4</option>
-                    </select>
-                  </label>
-                </div>
-              </fieldset>
-
-              <fieldset>
-                <legend>Which track?</legend>
-                <div class="choices stack">
-                  <label class="choice"><input type="radio" name="track" value="Physical AI" required /><span>Physical AI</span></label>
-                  <label class="choice"><input type="radio" name="track" value="Proactive software for untapped businesses" /><span>Proactive software for untapped businesses</span></label>
-                  <label class="choice"><input type="radio" name="track" value="Not sure yet" /><span>Not sure yet</span></label>
-                </div>
-              </fieldset>
-
-              <fieldset>
-                <legend>Do you want food at the offline rounds?</legend>
+                <legend>Does your team want food at the offline rounds?</legend>
                 <div class="choices">
                   <label class="choice"><input type="radio" name="food" value="Yes" required /><span>Yes, please</span></label>
                   <label class="choice"><input type="radio" name="food" value="No" /><span>No, thanks</span></label>
                 </div>
+                <p class="reveal note" data-when="food=Yes" hidden>You'll pick each person's food preference below.</p>
+              </fieldset>
+
+              <fieldset class="person">
+                <legend><span class="tag-num">1</span>Team leader <em>(you)</em></legend>
+                <label class="field"><span>Full name</span><input name="leaderName" autocomplete="name" required maxlength="80" /></label>
+                <div class="two">
+                  <label class="field"><span>Email</span><input name="leaderEmail" type="email" autocomplete="email" inputmode="email" required maxlength="120" /></label>
+                  <label class="field"><span>WhatsApp number</span><input name="leaderPhone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[+]?[0-9 ]{10,15}" placeholder="10-digit number" /></label>
+                </div>
+                <div class="two">
+                  <label class="field"><span>Course</span><input name="leaderCourse" required maxlength="60" placeholder="e.g. BTech CSE" /></label>
+                  <label class="field"><span>Year</span>
+                    <select name="leaderYear" required><option value="" selected disabled>Choose</option>{years.map((y) => <option>{y}</option>)}</select>
+                  </label>
+                </div>
                 <div class="reveal" data-when="food=Yes" hidden>
-                  <p class="sub">What do you eat?</p>
-                  <div class="choices">
-                    <label class="choice"><input type="radio" name="diet" value="Veg" required /><span>Veg</span></label>
-                    <label class="choice"><input type="radio" name="diet" value="Non-veg" /><span>Non-veg</span></label>
-                    <label class="choice"><input type="radio" name="diet" value="Jain" /><span>Jain</span></label>
-                  </div>
+                  <label class="field"><span>Food preference</span>
+                    <select name="leaderDiet" required><option value="" selected disabled>Choose</option><option>Veg</option><option>Non-veg</option><option>Jain</option></select>
+                  </label>
                 </div>
               </fieldset>
+
+              <p class="members-hint" data-members-hint>Choose a team size above to add your team members.</p>
+              {Array.from({ length: event.teamMax - 1 }, (_, i) => i + 2).map((n) => (
+                <fieldset class="person" data-member={n} hidden>
+                  <legend><span class="tag-num">{n}</span>Member {n}</legend>
+                  <label class="field"><span>Full name</span><input name={`m${n}Name`} required maxlength="80" /></label>
+                  <div class="two">
+                    <label class="field"><span>Email</span><input name={`m${n}Email`} type="email" inputmode="email" required maxlength="120" /></label>
+                    <label class="field"><span>WhatsApp number</span><input name={`m${n}Phone`} type="tel" inputmode="tel" required pattern="[+]?[0-9 ]{10,15}" placeholder="10-digit number" /></label>
+                  </div>
+                  <div class="two">
+                    <label class="field"><span>Course</span><input name={`m${n}Course`} required maxlength="60" placeholder="e.g. BTech CSE" /></label>
+                    <label class="field"><span>Year</span>
+                      <select name={`m${n}Year`} required><option value="" selected disabled>Choose</option>{years.map((y) => <option>{y}</option>)}</select>
+                    </label>
+                  </div>
+                  <div class="reveal" data-when="food=Yes" hidden>
+                    <label class="field"><span>Food preference</span>
+                      <select name={`m${n}Diet`} required><option value="" selected disabled>Choose</option><option>Veg</option><option>Non-veg</option><option>Jain</option></select>
+                    </label>
+                  </div>
+                </fieldset>
+              ))}
 
               <fieldset>
                 <legend class="sr-only">Last details</legend>
@@ -305,25 +320,25 @@ const icons: Record<string, string> = {
                 </label>
                 <label class="check">
                   <input type="checkbox" name="consent" required />
-                  <span>I'm OK with AI Pulse contacting me about Hawkathon on email and WhatsApp.</span>
+                  <span>My team members are OK with AI Pulse contacting them about Hawkathon on email and WhatsApp.</span>
                 </label>
                 <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
               </fieldset>
 
-              <button class="btn submit" type="submit">Register</button>
+              <button class="btn submit" type="submit">Register team</button>
               <p class="status" data-status role="status" aria-live="polite"></p>
             </form>
 
             <div class="done" data-done hidden tabindex="-1">
               <p class="mono">Registered</p>
-              <h3 data-done-title>You're registered.</h3>
+              <h3 data-done-title>Your team is registered.</h3>
               <p class="done-text" data-done-text></p>
-              <canvas class="card" data-card aria-label="Your Hawkathon registration card"></canvas>
+              <canvas class="card" data-card aria-label="Your team’s Hawkathon registration card"></canvas>
               <div class="done-cta">
-                <button class="btn" type="button" data-share>Share my card</button>
+                <button class="btn" type="button" data-share>Share our card</button>
                 <button class="btn ghost" type="button" data-save>Save image</button>
               </div>
-              <button class="again" type="button" data-again>Register another team member</button>
+              <button class="again" type="button" data-again>Register another team</button>
             </div>
           </div>
         </div>
@@ -366,13 +381,20 @@ const icons: Record<string, string> = {
       import { drawCard } from '../scripts/card';
       import { registerUrl, event } from '../data/event';
 
-      startRegister(registerUrl);
+      startRegister(registerUrl, event.registration);
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+      // Countdown in the hero: to registrations opening, then to them closing.
       const cd = document.querySelector<HTMLElement>('[data-countdown]');
-      if (cd) {
-        const days = Math.ceil((new Date(event.round1Date).getTime() - Date.now()) / 86400000);
-        cd.textContent = days > 1 ? `${days} days` : days === 1 ? '1 day' : 'Underway';
+      const cdLabel = document.querySelector<HTMLElement>('[data-countdown-label]');
+      if (cd && cdLabel) {
+        const now = Date.now();
+        const opens = new Date(event.registration.opens).getTime();
+        const closes = new Date(event.registration.closes).getTime();
+        const days = (t: number) => { const d = Math.ceil((t - now) / 86400000); return d === 1 ? '1 day' : `${d} days`; };
+        if (now < opens) { cdLabel.textContent = 'Registrations open in'; cd.textContent = days(opens); }
+        else if (now <= closes) { cdLabel.textContent = 'Registrations close in'; cd.textContent = days(closes); }
+        else { cdLabel.textContent = 'Registrations'; cd.textContent = 'Closed'; }
       }
 
       const nav = document.querySelector<HTMLElement>('[data-nav]');
@@ -413,10 +435,9 @@ const icons: Record<string, string> = {
       document.addEventListener('hawk:registered', async (ev) => {
         const e = (ev as CustomEvent<Entry>).detail;
         current = e;
-        const first = e.fullName.split(/\s+/)[0];
-        done.querySelector('[data-done-title]')!.textContent = `You're registered, ${first}.`;
+        done.querySelector('[data-done-title]')!.textContent = `${e.teamName} is registered.`;
         done.querySelector('[data-done-text]')!.textContent =
-          `Your registration ID is ${e.registrationId}. Problem statements and the Round 1 date will come to ${e.email} and your WhatsApp.`;
+          `Your team ID is ${e.registrationId}. The Round 1 date and instructions will come to ${e.leaderEmail} and the team leader's WhatsApp. Share this ID with your team.`;
         form.hidden = true;
         done.hidden = false;
         await drawCard(card, e);
@@ -438,7 +459,7 @@ const icons: Record<string, string> = {
       });
 
       done.querySelector('[data-share]')!.addEventListener('click', async () => {
-        const text = `I just registered for Hawkathon 2027, Universal AI University's flagship hackathon. Register here: ${location.origin}`;
+        const text = `Our team just registered for Hawkathon 3.0, Universal AI University's flagship hackathon. Register here: ${location.origin}`;
         const b = await blob();
         const file = b ? new File([b], fileName(), { type: 'image/png' }) : null;
         try {
@@ -449,17 +470,13 @@ const icons: Record<string, string> = {
       });
 
       done.querySelector('[data-again]')!.addEventListener('click', () => {
-        const team = (form.elements.namedItem('teamName') as HTMLInputElement).value;
-        const size = (form.elements.namedItem('teamSize') as HTMLSelectElement).value;
         form.reset();
         form.classList.remove('tried');
-        (form.elements.namedItem('teamName') as HTMLInputElement).value = team;
-        (form.elements.namedItem('teamSize') as HTMLSelectElement).value = size;
         form.dispatchEvent(new Event('change'));
         done.hidden = true;
         form.hidden = false;
         form.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-        (form.elements.namedItem('fullName') as HTMLInputElement).focus({ preventScroll: true });
+        (form.elements.namedItem('teamName') as HTMLInputElement).focus({ preventScroll: true });
       });
     </script>
   </body>
@@ -493,6 +510,8 @@ const icons: Record<string, string> = {
   .hero-copy { display: grid; justify-items: start; }
   .wordmark { margin-top: 14px; font-size: calc((100vw - 2 * var(--gutter)) / 4.25); font-weight: 900; font-stretch: 125%; line-height: .9; letter-spacing: -.05em; }
   .wordmark span { display: block; color: var(--blue); }
+  .wordmark .ver { display: inline-block; margin-left: .12em; padding: .12em .34em .1em; vertical-align: .95em; border-radius: 999px; background: var(--lime); color: var(--ink); font-size: .26em; font-weight: 800; font-stretch: 100%; letter-spacing: 0; line-height: 1; }
+  .brand-ver { margin-left: 2px; padding: 3px 8px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; font-stretch: 100%; letter-spacing: 0; }
   .slogan { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 18px; font-size: clamp(19px, 2.2vw, 28px); font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; }
   .slogan span:nth-child(odd) { color: var(--blue); }
   .hero-line { margin-top: 16px; max-width: 48ch; color: var(--muted); font-size: clamp(16px, 1.5vw, 18px); }
@@ -526,8 +545,8 @@ const icons: Record<string, string> = {
   @media (min-width: 900px) {
     .hero { padding-top: 130px; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; }
     .hero-in { grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: 48px; }
-    /* One line on desktop, sized to fill its column (the word is about 7.1x its font size wide). */
-    .wordmark { font-size: min(150px, calc((min(100vw, 1360px) - 2 * var(--gutter) - 48px) * .65 / 7.15)); }
+    /* One line on desktop, sized to fill its column (word plus the 3.0 badge is about 8.1x its font size wide). */
+    .wordmark { white-space: nowrap; font-size: min(140px, calc((min(100vw, 1360px) - 2 * var(--gutter) - 48px) * .65 / 8.2)); }
     .wordmark span { display: inline; }
     .mascot { width: min(26vw, 340px, 40svh); }
     .facts { grid-template-columns: repeat(4, 1fr); }
@@ -719,6 +738,15 @@ const icons: Record<string, string> = {
   .choice input:checked + span::before { border: 5px solid var(--blue); }
   .choice input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
   .form.tried .choices:has(input:invalid) .choice span { border-color: #D92D3A; }
+  .person { padding: 20px 16px 18px; border-radius: 18px; background: var(--bg); }
+  .person legend { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .person legend em { font-style: normal; font-weight: 600; color: var(--muted); }
+  .person[hidden] { display: none; }
+  .person input, .person select { background-color: #fff; }
+  .tag-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font: 500 13px var(--f-mono); }
+  .members-hint { margin-top: -12px; padding: 16px; border-radius: 14px; border: 1.5px dashed var(--line-2); color: var(--muted); font-size: 15px; text-align: center; }
+  .members-hint[hidden] { display: none; }
+  @media (min-width: 760px) { .person { padding: 24px 22px 22px; } }
   .reveal { display: grid; gap: 14px; }
   .reveal[hidden] { display: none; }
   .note { font-weight: 600; font-size: 15px; color: var(--lime-ink); }

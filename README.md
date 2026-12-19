@@ -1,6 +1,8 @@
 # Hawkathon website
 
-The registration site for Hawkathon, the flagship hackathon of Universal AI University, run by AI Pulse. Built with [Astro](https://astro.build), one static page, no database. Every registration is saved as a row in an Excel sheet in your university OneDrive.
+The registration site for Hawkathon 3.0, the flagship hackathon of Universal AI University (third edition), run by AI Pulse. Built with [Astro](https://astro.build), one static page, no database. Each team registers once, through its team leader, and is saved as one row in an Excel sheet in your university OneDrive.
+
+Registration opens and closes automatically on the dates in `src/data/event.ts` (`registration.opens` / `registration.closes`). Team size limits are `teamMin` / `teamMax` there too.
 
 ## Run it
 
@@ -25,14 +27,14 @@ While `PUBLIC_REGISTER_URL` is empty, `npm run dev` shows the registration card 
 
 ## Connect the form to Excel (Microsoft 365, university account)
 
-The form sends one JSON object per registration to a Power Automate flow. The flow adds it as a row to an Excel table.
+Only the team leader registers. The form sends one JSON object per team to a Power Automate flow, which adds it as one row to an Excel table. That's 13 columns. The `members` cell lists the whole team, leader first, one line per person (name, email, phone, course and year, food preference). Turn on **Wrap Text** for that column to see each person on their own line. The `food` column gives the meal counts, for example `Yes (Veg 2, Jain 1)`.
 
 ### 1. Make the Excel sheet
 
 1. Sign in to OneDrive with the university account and create a workbook called `Hawkathon Registrations.xlsx`.
 2. In row 1 type these headers, one per column, exactly as written:
 
-   `submittedAt, registrationId, fullName, email, phone, fromUai, university, city, course, year, teamName, teamSize, track, round1, food, diet, heardFrom`
+   `submittedAt, teamId, teamName, teamSize, category, college, round1, leaderName, leaderEmail, leaderPhone, members, food, heardFrom`
 
 3. Select the header row, then **Insert > Table** and tick "My table has headers". With the table selected, open **Table Design** and rename it to `Registrations`.
 
@@ -46,18 +48,50 @@ The form sends one JSON object per registration to a Power Automate flow. The fl
    {
      "type": "object",
      "properties": {
-       "submittedAt": { "type": "string" }, "registrationId": { "type": "string" },
-       "fullName": { "type": "string" }, "email": { "type": "string" }, "phone": { "type": "string" },
-       "fromUai": { "type": "string" }, "university": { "type": "string" }, "city": { "type": "string" },
-       "course": { "type": "string" }, "year": { "type": "string" },
-       "teamName": { "type": "string" }, "teamSize": { "type": "string" }, "track": { "type": "string" },
-       "round1": { "type": "string" }, "food": { "type": "string" }, "diet": { "type": "string" },
-       "heardFrom": { "type": "string" }
+       "submittedAt": {
+         "type": "string"
+       },
+       "teamId": {
+         "type": "string"
+       },
+       "teamName": {
+         "type": "string"
+       },
+       "teamSize": {
+         "type": "string"
+       },
+       "category": {
+         "type": "string"
+       },
+       "college": {
+         "type": "string"
+       },
+       "round1": {
+         "type": "string"
+       },
+       "leaderName": {
+         "type": "string"
+       },
+       "leaderEmail": {
+         "type": "string"
+       },
+       "leaderPhone": {
+         "type": "string"
+       },
+       "members": {
+         "type": "string"
+       },
+       "food": {
+         "type": "string"
+       },
+       "heardFrom": {
+         "type": "string"
+       }
      }
    }
    ```
 
-4. **+ New step > Excel Online (Business) > Add a row into a table.** Location: OneDrive for Business. Document library: OneDrive. File: `Hawkathon Registrations.xlsx`. Table: `Registrations`. Each column now shows a box: fill each with the matching item from the trigger's dynamic content (fullName into fullName, and so on).
+4. **+ New step > Excel Online (Business) > Add a row into a table.** Location: OneDrive for Business. Document library: OneDrive. File: `Hawkathon Registrations.xlsx`. Table: `Registrations`. Each column now shows a box: fill each with the matching item from the trigger's dynamic content (teamName into teamName, and so on, for all 13 columns).
 5. **+ New step > Response.** Status code `200`. Add a header `Access-Control-Allow-Origin` with value `*`. Body: `{"ok": true}`.
 6. **Save.** Open the trigger again and copy the **HTTP URL** it now shows.
 

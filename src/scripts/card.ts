@@ -1,4 +1,4 @@
-// After registering, everyone gets a registration card sized for Instagram stories (1080 x 1920),
+// After registering, the team gets a registration card sized for Instagram stories (1080 x 1920),
 // in the site's "Soar" style: cool paper, UAI blue, HawkAI, flight paths, and their details.
 import type { Entry } from './register';
 
@@ -65,7 +65,7 @@ export async function drawCard(canvas: HTMLCanvasElement, e: Entry) {
   ctx.fillStyle = C.ink; ctx.font = `900 44px ${SANS}`; (ctx as any).fontStretch = 'ultra-expanded';
   ctx.fillText('Hawkathon', P + 40, P + 42);
   ctx.fillStyle = C.muted; ctx.font = `500 26px ${MONO}`; (ctx as any).fontStretch = 'normal';
-  const ed = 'UAI · 2027';
+  const ed = 'UAI · 3.0';
   ctx.fillText(ed, W - P - ctx.measureText(ed).width, P + 38);
 
   // HawkAI photo card
@@ -96,23 +96,24 @@ export async function drawCard(canvas: HTMLCanvasElement, e: Entry) {
   const by = py + ph + 70;
   roundRect(ctx, P - 20, by, W - 2 * (P - 20), H - by - P + 20, 44);
   ctx.fillStyle = C.paper; ctx.fill();
-  ctx.fillStyle = C.blue; ctx.font = `500 26px ${MONO}`; ctx.fillText("YOU'RE REGISTERED", P + 30, by + 74);
-  const first = e.fullName.trim();
-  const size = fit(ctx, first, 96, W - 2 * P - 60);
+  ctx.fillStyle = C.blue; ctx.font = `500 26px ${MONO}`; ctx.fillText('TEAM REGISTERED', P + 30, by + 74);
+  const team = e.teamName.trim();
+  const size = fit(ctx, team, 96, W - 2 * P - 60);
   ctx.fillStyle = C.ink;
-  ctx.fillText(first, P + 30, by + 74 + size + 6);
+  ctx.fillText(team, P + 30, by + 74 + size + 6);
 
   const rows: [string, string][] = [
+    ['LEADER', e.leaderName],
+    ['MEMBERS', `${e.teamSize} people`],
     ['FROM', e.university],
-    ['ROUND 1', e.round1 === 'Online' ? 'Online, mid January' : 'On campus, mid January'],
-    ['TEAM', e.teamName || 'Solo'],
+    ['ROUND 1', e.round1 === 'Online' ? 'Online' : 'On campus at UAI'],
   ];
   let y = by + 74 + size + 90;
   (ctx as any).fontStretch = 'normal';
   for (const [k, v] of rows) {
     ctx.fillStyle = C.muted; ctx.font = `500 24px ${MONO}`; ctx.fillText(k, P + 30, y);
     ctx.fillStyle = C.ink2; ctx.font = `700 36px ${SANS}`; ctx.fillText(v, P + 250, y + 2, W - 2 * P - 280);
-    y += 64;
+    y += 60;
   }
 
   // Footer: slogan and ID
