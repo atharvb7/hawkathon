@@ -38,6 +38,14 @@ export const COLUMNS = [
   'leaderName', 'leaderEmail', 'leaderPhone', 'members', 'food', 'heardFrom',
 ] as const;
 
+/** "21 Dec 2026, 4:12 pm" in India time, whatever the visitor's own time zone is. */
+export function indiaTime(iso: string): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', hour12: true,
+  }).format(new Date(iso));
+}
+
 export function toRow(e: Entry): Record<(typeof COLUMNS)[number], string> {
   const people: Member[] = [
     { name: e.leaderName, email: e.leaderEmail, phone: e.leaderPhone, course: e.leaderCourse, year: e.leaderYear, diet: e.leaderDiet },
@@ -51,7 +59,7 @@ export function toRow(e: Entry): Record<(typeof COLUMNS)[number], string> {
     ? `Yes (${Object.entries(counts).map(([d, n]) => `${d} ${n}`).join(', ')})`
     : 'No';
   return {
-    submittedAt: e.submittedAt,
+    submittedAt: indiaTime(e.submittedAt),
     teamId: e.registrationId,
     teamName: e.teamName,
     teamSize: e.teamSize,

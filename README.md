@@ -27,7 +27,7 @@ While `PUBLIC_REGISTER_URL` is empty, `npm run dev` shows the registration card 
 
 ## Connect the form to Excel (Microsoft 365, university account)
 
-Only the team leader registers. The form sends one JSON object per team to a Power Automate flow, which adds it as one row to an Excel table. That's 13 columns. The `members` cell lists the whole team, leader first, one line per person (name, email, phone, course and year, food preference). Turn on **Wrap Text** for that column to see each person on their own line. The `food` column gives the meal counts, for example `Yes (Veg 2, Jain 1)`.
+Only the team leader registers. The form sends one JSON object per team to a Power Automate flow, which adds it as one row to an Excel table. That's 13 columns. The `members` cell lists the whole team, leader first, one line per person (name, email, phone, course and year, food preference). Turn on **Wrap Text** for that column to see each person on their own line. The `food` column gives the meal counts, for example `Yes (Veg 2, Jain 1)`. `submittedAt` is in India time, like `21 Dec 2026, 4:12 pm`.
 
 ### 1. Make the Excel sheet
 
