@@ -1,117 +1,131 @@
 # Hawkathon website
 
-The registration site for Hawkathon 3.0, the flagship hackathon of Universal AI University (third edition), run by AI Pulse. Built with [Astro](https://astro.build), one static page, no database. Each team registers once, through its team leader, and is saved as one row in an Excel sheet in your university OneDrive.
+The registration site for Hawkathon 3.0, the flagship hackathon of Universal AI University (third edition), run by AI Pulse. Built with [Astro](https://astro.build) and hosted on Vercel. Each team registers once, through its team leader, and is saved as one row in an Excel sheet in the university OneDrive.
 
-Registration opens and closes automatically on the dates in `src/data/event.ts` (`registration.opens` / `registration.closes`). Team size limits are `teamMin` / `teamMax` there too.
+Registration opens and closes automatically on the dates in `src/data/event.ts` (`registration.opens` / `registration.closes`), checked on the server. Team size limits are `teamMin` / `teamMax` there too.
+
+## How a registration reaches the sheet
+
+```
+Browser form  ──►  /api/register (Vercel server step)  ──►  Power Automate flow  ──►  Excel table
+                   checks everything, then forwards          link known only to
+                                                             the server
+```
+
+The browser never talks to Power Automate. The server step (`api/register.ts`, rules in `src/lib/registration.ts`):
+
+- rejects bots with Cloudflare Turnstile (an invisible "are you human" check)
+- limits how fast one network can submit, refuses huge or malformed requests, and refuses calls from other websites
+- checks every field again: lengths, email and phone formats, allowed values, team size matching the number of people, unique emails and phone numbers, both consent boxes
+- enforces the registration dates with the server's clock
+- creates the team ID and the India-time timestamp itself
+- defuses spreadsheet formulas: any cell starting with `=`, `+`, `-` or `@` gets a leading apostrophe so Excel shows it as text
+- refuses the same team leader twice within 10 minutes
+- never logs anyone's personal details
+
+The Power Automate link is a server secret (`REGISTER_FLOW_URL`), so it never appears in the page.
 
 ## Run it
 
+Use Node 24 (see `.nvmrc`).
+
 ```bash
 npm install
-npm run dev        # http://localhost:4322
+npm run dev        # http://localhost:4322 (form shows the team card without sending anything)
+npm test           # 13 security and validation tests for the server step
 npm run build      # production build in dist/
 ```
-
-While `PUBLIC_REGISTER_URL` is empty, `npm run dev` shows the registration card without sending anything, so you can try the form. A production build with no URL tells visitors registrations aren't open yet.
 
 ## Where things live
 
 | What | File |
 | --- | --- |
-| Dates, problem statement categories and problem statements, timeline, FAQ | `src/data/event.ts` (see the note above `tracks` for adding more) |
+| Dates, problem statement categories and problem statements, timeline, FAQ, privacy notice details | `src/data/event.ts` (see the note above `tracks` for adding more) |
 | The page | `src/pages/index.astro` |
-| Form logic (sending to Excel) | `src/scripts/register.ts` |
+| Form logic in the browser | `src/scripts/register.ts` |
+| Server step (Vercel function) | `api/register.ts` |
+| Server-side rules and the Excel row | `src/lib/registration.ts` |
+| Security tests | `test/registration.test.ts` |
+| Security headers (CSP, framing, etc.) | `vercel.json` |
 | Colours, fonts | `src/styles/global.css` |
-| HawkAI mascot image (hero and registration card) | `public/hawkai.png` |
+| HawkAI mascot image | `public/hawkai.png` |
 | Registration card (share image) | `src/scripts/card.ts` |
 
-## Connect the form to Excel (Microsoft 365, university account)
+## Set up before 21 December
 
-Only the team leader registers. The form sends one JSON object per team to a Power Automate flow, which adds it as one row to an Excel table. That's 13 columns. The `members` cell lists the whole team, leader first, one line per person (name, email, phone, course and year, food preference). Turn on **Wrap Text** for that column to see each person on their own line. The `food` column gives the meal counts, for example `Yes (Veg 2, Jain 1)`. `submittedAt` is in India time, like `21 Dec 2026, 4:12 pm`.
+Do these in order. Use the university account for Microsoft steps.
 
 ### 1. Make the Excel sheet
 
-1. Sign in to OneDrive with the university account and create a workbook called `Hawkathon Registrations.xlsx`.
-2. In row 1 type these headers, one per column, exactly as written:
+1. In OneDrive, create a workbook called `Hawkathon Registrations.xlsx`. **Share it only with the organisers**, never "anyone with the link".
+2. In row 1 type these 14 headers, one per column, exactly as written:
 
-   `submittedAt, teamId, teamName, teamSize, category, college, round1, leaderName, leaderEmail, leaderPhone, members, food, heardFrom`
+   `submittedAt, teamId, teamName, teamSize, category, college, round1, leaderName, leaderEmail, leaderPhone, members, food, consent, heardFrom`
 
-3. Select the header row, then **Insert > Table** and tick "My table has headers". With the table selected, open **Table Design** and rename it to `Registrations`.
+3. Select columns A to N, then **Home > Number Format > Text**. This keeps phone numbers intact and stops anything typed from turning into a formula.
+4. Select the header row, then **Insert > Table** and tick "My table has headers". In **Table Design**, rename the table to `Registrations`.
+5. Turn on **Wrap Text** for the `members` column so each person shows on their own line.
+
+What each column holds: `members` lists the whole team, leader first, one line per person (name | email | phone | course, year | food). `food` gives meal counts, like `Yes (Veg 2, Jain 1)`. `consent` records that the leader confirmed all members agreed and are 18+. `submittedAt` is India time, like `21 Dec 2026, 4:12 pm`.
 
 ### 2. Make the flow
 
-1. Go to [make.powerautomate.com](https://make.powerautomate.com) with the same account.
-2. **Create > Instant cloud flow**, pick the trigger **When an HTTP request is received**, then **Create**.
-3. In the trigger, set **Who can trigger the flow** to **Anyone**, and paste this into **Request Body JSON Schema**:
+1. Go to [make.powerautomate.com](https://make.powerautomate.com). **Create > Instant cloud flow**, trigger **When an HTTP request is received**, then **Create**. (It's a Premium trigger: use the university licence or the free Premium trial. The 90-day trial started near 21 December covers the February finale.)
+2. In the trigger, set **Who can trigger the flow** to **Anyone**, and paste this into **Request Body JSON Schema**:
 
    ```json
    {
      "type": "object",
+     "required": ["submittedAt", "teamId", "teamName", "teamSize", "category", "college", "round1", "leaderName", "leaderEmail", "leaderPhone", "members", "food", "consent", "heardFrom"],
      "properties": {
-       "submittedAt": {
-         "type": "string"
-       },
-       "teamId": {
-         "type": "string"
-       },
-       "teamName": {
-         "type": "string"
-       },
-       "teamSize": {
-         "type": "string"
-       },
-       "category": {
-         "type": "string"
-       },
-       "college": {
-         "type": "string"
-       },
-       "round1": {
-         "type": "string"
-       },
-       "leaderName": {
-         "type": "string"
-       },
-       "leaderEmail": {
-         "type": "string"
-       },
-       "leaderPhone": {
-         "type": "string"
-       },
-       "members": {
-         "type": "string"
-       },
-       "food": {
-         "type": "string"
-       },
-       "heardFrom": {
-         "type": "string"
-       }
+       "submittedAt": { "type": "string" },
+       "teamId": { "type": "string" },
+       "teamName": { "type": "string" },
+       "teamSize": { "type": "string" },
+       "category": { "type": "string" },
+       "college": { "type": "string" },
+       "round1": { "type": "string" },
+       "leaderName": { "type": "string" },
+       "leaderEmail": { "type": "string" },
+       "leaderPhone": { "type": "string" },
+       "members": { "type": "string" },
+       "food": { "type": "string" },
+       "consent": { "type": "string" },
+       "heardFrom": { "type": "string" }
      }
    }
    ```
 
-4. **+ New step > Excel Online (Business) > Add a row into a table.** Location: OneDrive for Business. Document library: OneDrive. File: `Hawkathon Registrations.xlsx`. Table: `Registrations`. Each column now shows a box: fill each with the matching item from the trigger's dynamic content (teamName into teamName, and so on, for all 13 columns).
-5. **+ New step > Response.** Status code `200`. Add a header `Access-Control-Allow-Origin` with value `*`. Body: `{"ok": true}`.
-6. **Save.** Open the trigger again and copy the **HTTP URL** it now shows.
+3. In the trigger's **Settings**: turn on **Secure inputs** and **Secure outputs** (so the flow's run history doesn't show people's details), and under **Concurrency control** set the limit to 5.
+4. **+ New step > Excel Online (Business) > Add a row into a table.** Location: OneDrive for Business. Document library: OneDrive. File: `Hawkathon Registrations.xlsx`. Table: `Registrations`. Fill each of the 14 boxes with the matching item from the trigger's dynamic content. In this step's **Settings**, turn on **Secure inputs** too.
+5. **+ New step > Response.** Status code `200`. Body: `{"ok": true}`. (The Response must come after "Add a row", so the site only says "registered" once the row is saved.)
+6. **Save**, then copy the trigger's **HTTP URL**. Treat it like a password: don't paste it in chats, documents or code. It goes only into Vercel (next steps). If it ever leaks, delete the trigger, add a new one (that gives a new URL) and update Vercel.
 
-### 3. Point the site at the flow
+### 3. Set up the human check (Cloudflare Turnstile, free)
 
-Create a `.env` file in this folder:
+1. Create a free account at [dash.cloudflare.com](https://dash.cloudflare.com) and open **Turnstile > Add widget**.
+2. Name it `Hawkathon`, add the site's domain (for example `hawkathon.fridayy.site`, plus the `*.vercel.app` address while testing), mode **Managed**.
+3. Copy the **Site key** and the **Secret key**.
 
-```bash
-PUBLIC_REGISTER_URL=https://...the HTTP URL you copied...
-```
+### 4. Deploy on Vercel
 
-Set the same variable in your host's settings (Vercel, Netlify or Cloudflare Pages), rebuild, and submit a test registration. A row should appear in the sheet within a few seconds.
+1. Import this repository in Vercel. It detects Astro; keep the defaults (Node 24 comes from `package.json`).
+2. **Settings > Environment Variables**:
 
-### If the HTTP trigger is locked
+   | Name | Value | Environments | Sensitive |
+   | --- | --- | --- | --- |
+   | `REGISTER_FLOW_URL` | the Power Automate HTTP URL | **Production only** | yes |
+   | `TURNSTILE_SECRET_KEY` | Turnstile secret key | Production (and Preview if you test there) | yes |
+   | `PUBLIC_TURNSTILE_SITE_KEY` | Turnstile site key | Production and Preview | no |
 
-"When an HTTP request is received" is a **Premium** trigger. If Power Automate shows a Premium badge and won't let you save:
+   Keeping `REGISTER_FLOW_URL` on Production only means preview deployments can never write real rows. In production, the server refuses all registrations if `TURNSTILE_SECRET_KEY` is missing, so a forgotten key can't leave the sheet unprotected.
+3. Redeploy. Then check:
+   - Open `https://<your site>/api/register` in a browser. It should say `{"ok":false,"error":"Use POST."}`, which means the server step is running.
+   - Register a test team (after 21 December, or temporarily change `registration.opens`), check the row appears in the sheet, then delete the test row.
+4. Set `site` in `astro.config.mjs` to the real address, and use the same address for the hackathon's `rsvp` in the AI Pulse website (`website/src/content/events/2027-02-hackathon.md`).
 
-- Check whether the university licence includes Premium (ask IT), or start the free Power Automate Premium trial from the banner. The trial covers registrations through the February finale.
-- Otherwise, the site can send to a small serverless function that writes to the same Excel file through Microsoft Graph instead. That needs an app registration in Azure, which the university's IT may have to approve.
+## Running registrations
 
-## Deploy
-
-Vercel, Netlify or Cloudflare Pages all work. Build command `npm run build`, output folder `dist`, plus the `PUBLIC_REGISTER_URL` environment variable. Set `site` in `astro.config.mjs` to the real address, and use the same address for the hackathon's `rsvp` in the AI Pulse website (`website/src/content/events/2027-02-hackathon.md`).
+- **Duplicates:** the server blocks quick double submissions, but the same person could still end up in two teams. Before Round 1, use **Conditional Formatting > Highlight Duplicate Values** on `leaderEmail` and search `members` for repeated emails.
+- **Privacy:** the notice on the form says data is kept until two months after the finale (`privacy.keepUntil` in `src/data/event.ts`) and gives a contact (`privacy.contact`; put the club email there when you have one). Delete the sheet's rows when that time comes, and only share it with the organising team.
+- **Under 18:** the form requires the leader to confirm every member is 18 or older. If a younger student wants to join, get a parent's consent before registering them by hand.

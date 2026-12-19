@@ -25,9 +25,17 @@ export const event = {
     "Hawkathon 3.0 is Universal AI University's flagship hackathon, now in its third year, run by AI Pulse. Teams of 2 to 5, two real-world tracks. Registrations are open from 21 December to 21 January; the grand finale is at UAI, Karjat in mid February.",
 };
 
-// Registrations are POSTed as JSON to this URL (a Power Automate flow that adds a row
-// to the Excel sheet). Set PUBLIC_REGISTER_URL in a .env file. See README.md.
-export const registerUrl: string = import.meta.env.PUBLIC_REGISTER_URL ?? '';
+// Privacy notice shown next to the form. Confirm these with the club before launch.
+export const privacy = {
+  // Who to contact about your data. Put the club email here when you have one.
+  contact: 'AI Pulse on Instagram, @aipulseuai',
+  // How long the registration data is kept.
+  keepUntil: 'two months after the grand finale, after which it is deleted',
+};
+
+// Registrations are sent to /api/register (api/register.ts), a small server step on Vercel that
+// checks everything and then passes the row to the Power Automate flow. The flow's link is a
+// server-only secret (REGISTER_FLOW_URL) and never appears in the page. See README.md.
 
 // How it works: a real sequence, so it's numbered on the page.
 export const format = [
@@ -140,3 +148,5 @@ export const faq: { q: string; a: string }[] = [
 ];
 
 export const years = ['1st year', '2nd year', '3rd year', '4th year', '5th year', 'Postgraduate'];
+export const diets = ['Veg', 'Non-veg', 'Jain'];
+export const heardFromOptions = ['Instagram', 'WhatsApp group', 'A friend', 'Poster on campus', 'AI Pulse newsletter', 'LinkedIn', 'Other'];

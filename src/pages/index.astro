@@ -1,6 +1,9 @@
 ---
 import '../styles/global.css';
-import { event, format, tracks, roles, timeline, faq, years } from '../data/event';
+import { event, format, tracks, roles, timeline, faq, years, diets, heardFromOptions, privacy } from '../data/event';
+
+// Cloudflare Turnstile (the human check). Public site key; the secret key lives only on the server.
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
 const title = 'Hawkathon 3.0 | Universal AI University';
 const canonical = new URL('/', Astro.site);
@@ -29,14 +32,8 @@ const icons: Record<string, string> = {
     <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/hawkai.png" as="image" />
-    <script is:inline>
-      // Hold the hero entrance until the font has arrived (max 2.5s), so it never plays in a fallback font.
-      (function () {
-        var d = document.documentElement, go = function () { d.classList.add('ready'); };
-        if (!document.fonts || !document.fonts.load) return go();
-        Promise.race([document.fonts.load('900 1em Archivo'), new Promise(function (r) { setTimeout(r, 2500); })]).then(go, go);
-      })();
-    </script>
+    <script is:inline src="/js/ready.js"></script>
+    {turnstileSiteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
   </head>
   <body>
     <a class="sr-only" href="#register">Skip to registration</a>
@@ -281,7 +278,7 @@ const icons: Record<string, string> = {
                 </div>
                 <div class="reveal" data-when="food=Yes" hidden>
                   <label class="field"><span>Food preference</span>
-                    <select name="leaderDiet" required><option value="" selected disabled>Choose</option><option>Veg</option><option>Non-veg</option><option>Jain</option></select>
+                    <select name="leaderDiet" required><option value="" selected disabled>Choose</option>{diets.map((d) => <option>{d}</option>)}</select>
                   </label>
                 </div>
               </fieldset>
@@ -303,7 +300,7 @@ const icons: Record<string, string> = {
                   </div>
                   <div class="reveal" data-when="food=Yes" hidden>
                     <label class="field"><span>Food preference</span>
-                      <select name={`m${n}Diet`} required><option value="" selected disabled>Choose</option><option>Veg</option><option>Non-veg</option><option>Jain</option></select>
+                      <select name={`m${n}Diet`} required><option value="" selected disabled>Choose</option>{diets.map((d) => <option>{d}</option>)}</select>
                     </label>
                   </div>
                 </fieldset>
@@ -314,17 +311,25 @@ const icons: Record<string, string> = {
                 <label class="field"><span>How did you hear about Hawkathon? <em>(optional)</em></span>
                   <select name="heardFrom">
                     <option value="">Choose</option>
-                    <option>Instagram</option><option>WhatsApp group</option><option>A friend</option>
-                    <option>Poster on campus</option><option>AI Pulse newsletter</option><option>LinkedIn</option><option>Other</option>
+                    {heardFromOptions.map((h) => <option>{h}</option>)}
                   </select>
                 </label>
+                <div class="privacy">
+                  <p class="mono">How we use your details</p>
+                  <p>AI Pulse collects the names, emails, WhatsApp numbers, course, year, college and food preferences in this form only to run Hawkathon 3.0: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal AI University Microsoft 365 account that only the organisers can open. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, contact {privacy.contact}.</p>
+                </div>
                 <label class="check">
-                  <input type="checkbox" name="consent" required />
-                  <span>My team members are OK with AI Pulse contacting them about Hawkathon on email and WhatsApp.</span>
+                  <input type="checkbox" name="consentShare" required />
+                  <span>Every team member has agreed to share their details for Hawkathon and to be contacted by AI Pulse on email and WhatsApp.</span>
+                </label>
+                <label class="check">
+                  <input type="checkbox" name="consentAdults" required />
+                  <span>Every team member is 18 or older. (If someone in your team is under 18, contact {privacy.contact} before registering.)</span>
                 </label>
                 <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
               </fieldset>
 
+              {turnstileSiteKey && <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-size="flexible" data-theme="light"></div>}
               <button class="btn submit" type="submit">Register team</button>
               <p class="status" data-status role="status" aria-live="polite"></p>
             </form>
@@ -379,9 +384,9 @@ const icons: Record<string, string> = {
     <script>
       import { startRegister, type Entry } from '../scripts/register';
       import { drawCard } from '../scripts/card';
-      import { registerUrl, event } from '../data/event';
+      import { event } from '../data/event';
 
-      startRegister(registerUrl, event.registration);
+      startRegister(event.registration);
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       // Countdown in the hero: to registrations opening, then to them closing.
@@ -437,7 +442,7 @@ const icons: Record<string, string> = {
         current = e;
         done.querySelector('[data-done-title]')!.textContent = `${e.teamName} is registered.`;
         done.querySelector('[data-done-text]')!.textContent =
-          `Your team ID is ${e.registrationId}. The Round 1 date and instructions will come to ${e.leaderEmail} and the team leader's WhatsApp. Share this ID with your team.`;
+          `Your team ID is ${e.teamId}. The Round 1 date and instructions will come to ${e.leaderEmail} and the team leader's WhatsApp. Share this ID with your team.`;
         form.hidden = true;
         done.hidden = false;
         await drawCard(card, e);
@@ -446,7 +451,7 @@ const icons: Record<string, string> = {
       });
 
       const blob = () => new Promise<Blob | null>((res) => card.toBlob(res, 'image/png'));
-      const fileName = () => `hawkathon-${current?.registrationId ?? 'registration'}.png`;
+      const fileName = () => `hawkathon-${current?.teamId ?? 'registration'}.png`;
 
       done.querySelector('[data-save]')!.addEventListener('click', async () => {
         const b = await blob();
@@ -755,6 +760,8 @@ const icons: Record<string, string> = {
   .check input { width: 22px; height: 22px; min-height: 0; padding: 0; margin: 1px 0 0; border-radius: 6px; border: 1.5px solid var(--line-2); background: #fff; display: grid; place-items: center; }
   .check input:checked { background: var(--blue); border-color: var(--blue); }
   .check input:checked::after { content: ""; width: 10px; height: 5px; border: 2.5px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+  .privacy { display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--bg); font-size: 14px; color: var(--ink-2); }
+  .cf-turnstile { min-height: 65px; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   .submit { width: 100%; min-height: 58px; font-size: 17px; }
   .status { min-height: 1.4em; font-weight: 600; font-size: 15px; margin-top: -16px; }

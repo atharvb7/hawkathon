@@ -120,5 +120,5 @@ export async function drawCard(canvas: HTMLCanvasElement, e: Entry) {
   ctx.fillStyle = C.blue; ctx.font = `800 34px ${SANS}`;
   ctx.fillText('Soar high. Soar far.', P + 30, H - P - 52);
   ctx.fillStyle = C.muted; ctx.font = `500 24px ${MONO}`;
-  ctx.fillText(e.registrationId, W - P - 30 - ctx.measureText(e.registrationId).width, H - P - 54);
+  ctx.fillText(e.teamId, W - P - 30 - ctx.measureText(e.teamId).width, H - P - 54);
 }

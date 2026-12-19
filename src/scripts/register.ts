@@ -1,102 +1,40 @@
-// Team registration. Only the team leader fills the form: their own details, the team, and the
-// details of every other member (the form shows as many member sections as the team size).
-// It POSTs one JSON object per team to PUBLIC_REGISTER_URL (a Power Automate flow that adds one
-// row to the Excel sheet). The sheet has 13 columns: see COLUMNS and toRow below.
-// On success it dispatches a `hawk:registered` event with the entry for the confirmation card.
+// Team registration form (browser side). Only the team leader fills it: their own details, the
+// team, and each member's details (the form shows as many member sections as the team size).
+//
+// It sends everything to /api/register, a server step that checks every field again, enforces the
+// dates, adds the team ID and time, and only then writes the row to the Excel sheet. The checks
+// here are just for quick feedback; the server is what actually protects the sheet.
+// Nothing about the team is kept in the browser after sending.
 
 export const MAX_TEAM = 5;
 export const MIN_TEAM = 2;
 
-export type Member = { name: string; email: string; phone: string; course: string; year: string; diet: string };
-
+/** What the confirmation card needs. Built from the form plus the server's answer. */
 export type Entry = {
-  submittedAt: string;
-  registrationId: string;
+  teamId: string;
   teamName: string;
   teamSize: string;
   track: string;
-  fromUai: 'Yes' | 'No';
   university: string;
-  city: string;
-  round1: 'Offline at UAI' | 'Online';
-  food: 'Yes' | 'No';
+  round1: 'Online' | 'On campus';
   leaderName: string;
   leaderEmail: string;
-  leaderPhone: string;
-  leaderCourse: string;
-  leaderYear: string;
-  leaderDiet: string;
-  heardFrom: string;
-  /** Members other than the leader, in order (member 2, 3, ...). Sent inside the `members` cell. */
-  members: Member[];
 };
 
-/** The exact object sent to Excel: 13 columns, one row per team.
- *  The whole team (leader first) goes in one `members` cell, one line per person. */
-export const COLUMNS = [
-  'submittedAt', 'teamId', 'teamName', 'teamSize', 'category', 'college', 'round1',
-  'leaderName', 'leaderEmail', 'leaderPhone', 'members', 'food', 'heardFrom',
-] as const;
+type RegWindow = { opens: string; closes: string; opensLabel: string; closesLabel: string };
 
-/** "21 Dec 2026, 4:12 pm" in India time, whatever the visitor's own time zone is. */
-export function indiaTime(iso: string): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric',
-    hour: 'numeric', minute: '2-digit', hour12: true,
-  }).format(new Date(iso));
+declare global {
+  interface Window { turnstile?: { reset: (el?: string | HTMLElement) => void } }
 }
 
-export function toRow(e: Entry): Record<(typeof COLUMNS)[number], string> {
-  const people: Member[] = [
-    { name: e.leaderName, email: e.leaderEmail, phone: e.leaderPhone, course: e.leaderCourse, year: e.leaderYear, diet: e.leaderDiet },
-    ...e.members,
-  ];
-  const line = (m: Member, i: number) =>
-    [`${i + 1}. ${m.name}${i === 0 ? ' (leader)' : ''}`, m.email, m.phone, `${m.course}, ${m.year}`, m.diet].filter(Boolean).join(' | ');
-  const counts: Record<string, number> = {};
-  for (const m of people) if (m.diet) counts[m.diet] = (counts[m.diet] ?? 0) + 1;
-  const food = e.food === 'Yes'
-    ? `Yes (${Object.entries(counts).map(([d, n]) => `${d} ${n}`).join(', ')})`
-    : 'No';
-  return {
-    submittedAt: indiaTime(e.submittedAt),
-    teamId: e.registrationId,
-    teamName: e.teamName,
-    teamSize: e.teamSize,
-    category: e.track,
-    college: e.fromUai === 'Yes' ? e.university : `${e.university}, ${e.city}`,
-    round1: e.round1 === 'Online' ? 'Online' : 'On campus',
-    leaderName: e.leaderName,
-    leaderEmail: e.leaderEmail,
-    leaderPhone: e.leaderPhone,
-    members: people.map(line).join('\n'),
-    food,
-    heardFrom: e.heardFrom,
-  };
-}
+const val = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 
-const UAI_NAME = 'Universal AI University';
-
-function makeId(): string {
-  // HK3-XXXXX, no lookalike characters.
-  const abc = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-  const bytes = crypto.getRandomValues(new Uint8Array(5));
-  return 'HK3-' + Array.from(bytes, (b) => abc[b % abc.length]).join('');
-}
-
-function val(fd: FormData, k: string): string {
-  return String(fd.get(k) ?? '').trim();
-}
-const phone = (s: string) => s.replace(/[^\d+]/g, '');
-
-type Window = { opens: string; closes: string; opensLabel: string; closesLabel: string };
-
-export function startRegister(endpoint: string, window: Window) {
+export function startRegister(win: RegWindow) {
   const form = document.querySelector<HTMLFormElement>('form[data-register]');
   if (!form) return;
   const status = form.querySelector<HTMLElement>('[data-status]');
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-  const demo = import.meta.env.DEV || import.meta.env.PUBLIC_DEMO === 'true';
+  const devPreview = import.meta.env.DEV; // `npm run dev` has no server step; pretend it worked
 
   // Show a field group only when its condition holds, and disable hidden inputs so they're
   // neither validated nor sent.
@@ -105,17 +43,17 @@ export function startRegister(endpoint: string, window: Window) {
   const sync = () => {
     const fd = new FormData(form);
     const size = Number(fd.get('teamSize') || 0);
-    const food = fd.get('food') === 'Yes';
     form.querySelectorAll<HTMLElement>('[data-when], [data-member]').forEach((el) => {
       let on = true;
       if (el.dataset.when) {
         const [name, value] = el.dataset.when.split('=');
-        on = name === 'food' ? food === (value === 'Yes') : fd.get(name) === value;
+        on = fd.get(name) === value;
       }
       if (el.dataset.member) on = on && size >= Number(el.dataset.member);
       el.hidden = !on;
     });
     form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select').forEach((i) => {
+      if (i.closest('.cf-turnstile')) return;
       i.disabled = !!i.closest('[hidden]');
     });
     const hint = form.querySelector<HTMLElement>('[data-members-hint]');
@@ -130,15 +68,15 @@ export function startRegister(endpoint: string, window: Window) {
     status.dataset.kind = kind;
   };
 
-  // Registration window
+  // Registration window (the server enforces it too; this just explains it early).
   const now = Date.now();
-  const beforeOpen = now < new Date(window.opens).getTime();
-  const afterClose = now > new Date(window.closes).getTime();
-  if (!demo && (beforeOpen || afterClose)) {
+  const beforeOpen = now < new Date(win.opens).getTime();
+  const afterClose = now > new Date(win.closes).getTime();
+  if (!devPreview && (beforeOpen || afterClose)) {
     button?.setAttribute('disabled', '');
     say(beforeOpen
-      ? `Registrations open on ${window.opensLabel}. Come back then, or follow @aipulseuai on Instagram for a reminder.`
-      : `Registrations closed on ${window.closesLabel}. Follow @aipulseuai on Instagram for what's next.`, 'info');
+      ? `Registrations open on ${win.opensLabel}. Come back then, or follow @aipulseuai on Instagram for a reminder.`
+      : `Registrations closed on ${win.closesLabel}. Follow @aipulseuai on Instagram for what's next.`, 'info');
     return;
   }
 
@@ -154,60 +92,51 @@ export function startRegister(endpoint: string, window: Window) {
     }
 
     const fd = new FormData(form);
-    // Honeypot: real people never see or fill this field.
-    if (val(fd, 'website')) return;
-
     const size = Number(val(fd, 'teamSize'));
-    const fromUai = val(fd, 'fromUai') === 'Yes' ? 'Yes' : 'No';
-    const food = val(fd, 'food') === 'Yes' ? 'Yes' : 'No';
-    const members: Member[] = [];
-    for (let n = 2; n <= size; n++) {
-      members.push({
-        name: val(fd, `m${n}Name`),
-        email: val(fd, `m${n}Email`).toLowerCase(),
-        phone: phone(val(fd, `m${n}Phone`)),
-        course: val(fd, `m${n}Course`),
-        year: val(fd, `m${n}Year`),
-        diet: food === 'Yes' ? val(fd, `m${n}Diet`) : '',
-      });
-    }
+    const food = val(fd, 'food');
+    const person = (pre: string) => ({
+      name: val(fd, `${pre}Name`),
+      email: val(fd, `${pre}Email`),
+      phone: val(fd, `${pre}Phone`),
+      course: val(fd, `${pre}Course`),
+      year: val(fd, `${pre}Year`),
+      diet: food === 'Yes' ? val(fd, `${pre}Diet`) : '',
+    });
+    const people = [person('leader')];
+    for (let n = 2; n <= size; n++) people.push(person(`m${n}`));
 
-    const leaderEmail = val(fd, 'leaderEmail').toLowerCase();
-    const emails = [leaderEmail, ...members.map((m) => m.email)];
+    const emails = people.map((p) => p.email.toLowerCase());
     if (new Set(emails).size !== emails.length) {
       say('Two people in the team have the same email. Each member needs their own email address.');
       return;
     }
 
-    const entry: Entry = {
-      submittedAt: new Date().toISOString(),
-      registrationId: makeId(),
-      teamName: val(fd, 'teamName'),
-      teamSize: String(size),
-      track: val(fd, 'track'),
-      fromUai,
-      university: fromUai === 'Yes' ? UAI_NAME : val(fd, 'university'),
-      city: fromUai === 'Yes' ? 'Karjat' : val(fd, 'city'),
-      round1: fromUai === 'Yes' ? 'Offline at UAI' : 'Online',
-      food,
-      leaderName: val(fd, 'leaderName'),
-      leaderEmail,
-      leaderPhone: phone(val(fd, 'leaderPhone')),
-      leaderCourse: val(fd, 'leaderCourse'),
-      leaderYear: val(fd, 'leaderYear'),
-      leaderDiet: food === 'Yes' ? val(fd, 'leaderDiet') : '',
+    const payload = {
+      turnstileToken: val(fd, 'cf-turnstile-response'),
+      website: val(fd, 'website'),
+      team: {
+        name: val(fd, 'teamName'), size: String(size), category: val(fd, 'track'),
+        fromUai: val(fd, 'fromUai'), university: val(fd, 'university'), city: val(fd, 'city'), food,
+      },
+      people,
       heardFrom: val(fd, 'heardFrom'),
-      members,
+      consent: { shareDetails: fd.get('consentShare') === 'on', adults: fd.get('consentAdults') === 'on' },
     };
+    const fromUai = payload.team.fromUai === 'Yes';
+    const summary = (teamId: string): Entry => ({
+      teamId,
+      teamName: payload.team.name,
+      teamSize: String(size),
+      track: payload.team.category,
+      university: fromUai ? 'Universal AI University' : payload.team.university,
+      round1: fromUai ? 'On campus' : 'Online',
+      leaderName: people[0].name,
+      leaderEmail: people[0].email,
+    });
 
-    if (!endpoint) {
-      if (demo) {
-        // Local preview or a shared demo build (PUBLIC_DEMO=true): show the card without saving anything.
-        console.info('[hawkathon] PUBLIC_REGISTER_URL not set; not sent anywhere.', toRow(entry));
-        done(entry);
-        return;
-      }
-      say("Registrations aren't connected yet. Follow @aipulseuai on Instagram and we'll tell you the moment they are.");
+    if (devPreview) {
+      console.info('[hawkathon] dev preview: nothing was sent.');
+      done(summary('HK3-DEVDEV'));
       return;
     }
 
@@ -215,26 +144,28 @@ export function startRegister(endpoint: string, window: Window) {
     form.setAttribute('aria-busy', 'true');
     say('Sending your team’s registration…', 'info');
     try {
-      const res = await fetch(endpoint, {
+      const res = await fetch('/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(toRow(entry)),
+        body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      done(entry);
-    } catch (err) {
-      console.error('[hawkathon] registration failed', err);
-      say("That didn't go through. Check your internet and press the button again. Your details are still filled in.");
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; teamId?: string; error?: string; field?: string };
+      if (res.ok && out.ok && out.teamId) {
+        done(summary(out.teamId));
+        return;
+      }
+      say(out.error || "That didn't go through. Please press Register again. Your details are still filled in.");
+      if (out.field) form.querySelector<HTMLElement>(`[name="${CSS.escape(out.field)}"]`)?.focus();
+    } catch {
+      say("That didn't go through. Check your internet and press Register again. Your details are still filled in.");
     } finally {
       button?.removeAttribute('disabled');
       form.removeAttribute('aria-busy');
+      window.turnstile?.reset(); // a human-check token can only be used once
     }
   });
 
   function done(entry: Entry) {
-    try {
-      localStorage.setItem('hawkathon:entry', JSON.stringify(entry));
-    } catch {}
     document.dispatchEvent(new CustomEvent<Entry>('hawk:registered', { detail: entry }));
   }
 }
