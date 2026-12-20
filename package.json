@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.5",
@@ -15,5 +15,8 @@
   },
   "engines": {
     "node": "24.x"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
   }
 }

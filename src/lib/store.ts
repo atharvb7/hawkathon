@@ -7,8 +7,8 @@
 // Vercel Marketplace "Upstash for Redis" integration creates (KV_REST_API_URL / KV_REST_API_TOKEN)
 // or Upstash's own names (UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN).
 
-import type { Row } from './registration.ts';
-import { COLUMNS } from './registration.ts';
+import type { Row } from './registration.js';
+import { COLUMNS } from './registration.js';
 
 type Env = Record<string, string | undefined>;
 type Cmd = (string | number)[];

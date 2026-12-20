@@ -2,15 +2,15 @@
 // Runs automatically once a day (Vercel cron, see vercel.json) as a safety net; every new
 // registration also triggers it. Organisers can open it in a browser (password prompt) to retry
 // straight away, for example after fixing the Power Automate flow. Shows how many are waiting.
-import { checkAdmin } from '../src/lib/admin.ts';
+import { checkAdmin } from '../src/lib/admin.js';
 import { waitUntil } from '@vercel/functions';
-import { Store, continueCopying } from '../src/lib/store.ts';
+import { Store, continueCopying } from '../src/lib/store.js';
 
 type Env = Record<string, string | undefined>;
 
 export async function handleDeliver(req: Request, env: Env, f: typeof fetch, later: (p: Promise<unknown>) => void = () => {}, budgetMs = 50_000): Promise<Response> {
-  const auth = checkAdmin(req, env, true);
-  if (!auth.ok) return auth.response;
+  const denied = checkAdmin(req, env, true);
+  if (denied) return denied;
   const store = Store.from(env, f);
   const flow = env.REGISTER_FLOW_URL;
   const head = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };

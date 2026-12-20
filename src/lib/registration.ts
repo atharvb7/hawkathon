@@ -7,7 +7,7 @@
 // - creates the team ID and the timestamp on the server
 // - builds the 14-column row for the Excel sheet
 
-import { event, tracks, years, diets, heardFromOptions } from '../data/event.ts';
+import { event, tracks, years, diets, heardFromOptions } from '../data/event.js';
 
 export const COLUMNS = [
   'submittedAt', 'teamId', 'teamName', 'teamSize', 'category', 'college', 'round1',

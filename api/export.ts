@@ -1,14 +1,14 @@
 // GET /api/export — organisers only. Downloads every registration as a spreadsheet (CSV that
 // opens in Excel), straight from the safety store, including rows still waiting to reach the
 // Excel sheet (column "inExcel"). Use it as a backup or to check nothing is missing.
-import { checkAdmin } from '../src/lib/admin.ts';
-import { Store } from '../src/lib/store.ts';
+import { checkAdmin } from '../src/lib/admin.js';
+import { Store } from '../src/lib/store.js';
 
 type Env = Record<string, string | undefined>;
 
 export async function handleExport(req: Request, env: Env, f: typeof fetch): Promise<Response> {
-  const auth = checkAdmin(req, env);
-  if (!auth.ok) return auth.response;
+  const denied = checkAdmin(req, env);
+  if (denied) return denied;
   const store = Store.from(env, f);
   if (!store) return new Response('The safety store is not set up.', { status: 503, headers: { 'cache-control': 'no-store' } });
   const csv = await store.exportCsv();

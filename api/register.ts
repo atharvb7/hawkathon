@@ -17,8 +17,8 @@
 // Never logs personal data: only status codes and short reasons.
 
 import { waitUntil } from '@vercel/functions';
-import { validate, type Problem } from '../src/lib/registration.ts';
-import { Store, continueCopying } from '../src/lib/store.ts';
+import { validate, type Problem } from '../src/lib/registration.js';
+import { Store, continueCopying } from '../src/lib/store.js';
 
 const MAX_BODY = 16 * 1024; // a full team is ~2 KB
 const WINDOW_MS = 10 * 60 * 1000;
@@ -42,7 +42,7 @@ export type Deps = {
 const defaultDeps: Deps = {
   env: process.env as Env,
   now: () => new Date(),
-  fetch: (...a) => fetch(...a),
+  fetch: (input, init) => fetch(input, init),
   hits: new Map(),
   leaders: new Map(),
   later: (p) => waitUntil(p),
@@ -198,5 +198,10 @@ export async function handle(req: Request, deps: Deps = defaultDeps): Promise<Re
 }
 
 export function POST(request: Request): Promise<Response> {
+  return handle(request);
+}
+
+/** Opening the address in a browser just explains how it's used. */
+export function GET(request: Request): Promise<Response> {
   return handle(request);
 }
