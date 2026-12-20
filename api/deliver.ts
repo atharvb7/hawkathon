@@ -21,7 +21,7 @@ export async function handleDeliver(req: Request, env: Env, f: typeof fetch, lat
   const counts = await store.counts();
   // Ran out of time with rows still waiting and Power Automate working: keep going in a new run.
   if (!result.error && result.waiting > 0 && result.delivered > 0) later(continueCopying(env, f));
-  return new Response(JSON.stringify({ ok: !result.error, copiedToExcelNow: result.delivered, stillWaiting: result.waiting, totalRegistrations: counts.total, teamNamesIndexed: namesIndexed, anotherCopyRunning: !!result.busy, problem: result.error ?? null }, null, 2), { headers: head });
+  return new Response(JSON.stringify({ ok: !result.error, copiedToExcelNow: result.delivered, stillWaiting: result.waiting, totalRegistrations: counts.total, teamNamesIndexed: namesIndexed, anotherCopyRunning: !!result.busy, problem: result.error ?? null, problemDetail: result.detail || null }, null, 2), { headers: head });
 }
 
 export function GET(request: Request): Promise<Response> {

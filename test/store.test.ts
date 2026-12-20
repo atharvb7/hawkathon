@@ -299,3 +299,18 @@ test('TEAM NAMES: registering itself protects the names of teams saved before th
   assert.equal(res.status, 409, 'no need to run any other job first');
   assert.equal((await res.json()).field, 'teamName');
 });
+
+test("when Power Automate refuses a row, /api/deliver shows its own explanation", async () => {
+  const w = world({ failRate: 0 });
+  const refuse = (async (url: string, init: RequestInit) => {
+    if (String(url).startsWith(FLOW)) {
+      return new Response(JSON.stringify({ error: { code: 'TriggerInputSchemaMismatch', message: "The input body for trigger 'manual' of type 'Request' did not match its schema definition. Error details: 'Invalid type. Expected Integer but got String. Path 'teamSize'.'" } }), { status: 400, headers: { 'content-type': 'application/json' } });
+    }
+    return w.f(url, init);
+  }) as typeof fetch;
+  await Store.from(w.env, refuse)!.save('HK2-S1', { teamId: 'HK2-S1' } as never);
+  const out = await (await handleDeliver(new Request('https://h.example/api/deliver', { headers: basic(ADMIN) }), w.env, refuse)).json();
+  assert.equal(out.problem, 'flow answered 400');
+  assert.match(out.problemDetail, /TriggerInputSchemaMismatch: .*Path 'teamSize'/);
+  assert.equal(out.stillWaiting, 1, 'the team stays safely queued');
+});

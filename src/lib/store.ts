@@ -38,6 +38,22 @@ export async function continueCopying(env: Env, f: typeof fetch): Promise<void> 
   } catch { /* it keeps running on its own; the caller only needs to start it */ }
 }
 
+/** Power Automate's own explanation when it refuses a request (error code and message), shortened. */
+async function readFlowError(res: Response): Promise<string> {
+  try {
+    const text = (await res.text()).slice(0, 2000);
+    try {
+      const body = JSON.parse(text) as { error?: { code?: string; message?: string }; code?: string; message?: string };
+      const e = body.error ?? body;
+      const msg = [e.code, e.message].filter(Boolean).join(': ');
+      if (msg) return msg.slice(0, 400);
+    } catch { /* not JSON */ }
+    return text.replace(/\s+/g, ' ').trim().slice(0, 400);
+  } catch {
+    return '';
+  }
+}
+
 export class Store {
   private url: string;
   private token: string;
@@ -140,13 +156,14 @@ export class Store {
    * Stops at the first failure and leaves that row waiting for the next try. Only one copier runs
    * at a time across all servers (a lock), so Excel never gets two writes at once.
    */
-  async deliver(flowUrl: string, budgetMs: number, f: typeof fetch = this.fetch_): Promise<{ delivered: number; waiting: number; busy?: boolean; error?: string }> {
+  async deliver(flowUrl: string, budgetMs: number, f: typeof fetch = this.fetch_): Promise<{ delivered: number; waiting: number; busy?: boolean; error?: string; detail?: string }> {
     const lockId = crypto.randomUUID();
     const got = await this.cmd(['SET', K.lock, lockId, 'NX', 'PX', budgetMs + 30_000]);
     if (got !== 'OK') return { delivered: 0, waiting: Number(await this.cmd(['LLEN', K.pending])), busy: true };
     const start = Date.now();
     let delivered = 0;
     let error: string | undefined;
+    let detail: string | undefined;
     try {
       while (Date.now() - start < budgetMs) {
         const id = (await this.cmd(['LINDEX', K.pending, 0])) as string | null;
@@ -162,7 +179,7 @@ export class Store {
             signal: AbortSignal.timeout(Math.min(45_000, Math.max(5_000, budgetMs - (Date.now() - start)))),
           });
           ok = res.ok;
-          if (!ok) error = `flow answered ${res.status}`;
+          if (!ok) { error = `flow answered ${res.status}`; detail = await readFlowError(res); }
         } catch (e) {
           error = `flow unreachable (${(e as Error).name})`;
         }
@@ -173,7 +190,7 @@ export class Store {
     } finally {
       if ((await this.cmd(['GET', K.lock])) === lockId) await this.cmd(['DEL', K.lock]);
     }
-    return { delivered, waiting: Number(await this.cmd(['LLEN', K.pending])), error };
+    return { delivered, waiting: Number(await this.cmd(['LLEN', K.pending])), error, detail };
   }
 
   async counts(): Promise<{ total: number; waiting: number }> {
