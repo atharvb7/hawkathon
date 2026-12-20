@@ -32,6 +32,7 @@ const icons: Record<string, string> = {
     <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/hawkai.webp" as="image" type="image/webp" />
+    <link rel="preload" href="/logos/hawkathon-320.webp" as="image" type="image/webp" />
     <script is:inline src="/js/ready.js"></script>
     {turnstileSiteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
   </head>
@@ -40,7 +41,7 @@ const icons: Record<string, string> = {
 
     <header class="nav" data-nav>
       <div class="wrap nav-in">
-        <a class="brand" href="#top" aria-label={`Hawkathon ${event.edition}, back to top`}><i aria-hidden="true"></i>Hawkathon<span class="brand-ver">{event.edition}</span></a>
+        <a class="brand" href="#top" aria-label={`Hawkathon ${event.edition}, back to top`}><img class="brand-logo" src="/logos/hawkathon-320.webp" alt={`Hawkathon ${event.edition}`} width="320" height="113" /></a>
         <nav class="nav-links" aria-label="Sections">
           <a href="#format">Format</a>
           <a href="#themes">Themes</a>
@@ -381,7 +382,7 @@ const icons: Record<string, string> = {
           </div>
         </div>
         <div class="foot-row">
-          <span class="brand"><i aria-hidden="true"></i>Hawkathon {event.edition}</span>
+          <a class="foot-logo" href="#top" aria-label={`Hawkathon ${event.edition}, back to top`}><img src="/logos/hawkathon-320.webp" alt={`Hawkathon ${event.edition}`} width="320" height="113" loading="lazy" /></a>
           <ul>
             <li><a href={event.instagram} rel="noopener" target="_blank">Instagram</a></li>
             <li><a href={event.pulseSite}>AI Pulse website</a></li>
@@ -504,11 +505,12 @@ const icons: Record<string, string> = {
   .nav-in { display: flex; align-items: center; gap: 30px; height: 68px; }
   .brand { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 900; font-stretch: 125%; font-size: 19px; letter-spacing: -.02em; text-decoration: none; }
   .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--lime); }
+  .brand-logo { display: block; height: 40px; width: auto; }
   .nav-links { display: none; gap: 28px; font-weight: 600; font-size: 15px; }
   .nav-links a { text-decoration: none; color: var(--muted); transition: color .2s; }
   .nav-links a:hover { color: var(--ink); }
   .nav-cta { min-height: 42px; padding: 0 20px; font-size: 15px; }
-  @media (min-width: 820px) { .nav-links { display: flex; } .nav-in { height: 80px; } }
+  @media (min-width: 820px) { .nav-links { display: flex; } .nav-in { height: 80px; } .brand-logo { height: 48px; } }
 
   /* HERO */
   .hero { position: relative; overflow: hidden; padding: 112px 0 0; isolation: isolate; }
@@ -833,7 +835,8 @@ const icons: Record<string, string> = {
   .privacy a { color: var(--blue); font-weight: 600; }
   .foot-cta a:not(.btn) { color: #fff; }
   .foot-row { margin-top: 64px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, .22); display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center; font-size: 15px; }
-  .foot-row .brand { margin: 0; font-size: 17px; }
+  .foot-logo { display: inline-block; line-height: 0; padding: 8px 16px; background: #fff; border-radius: 14px; }
+  .foot-logo img { height: 42px; width: auto; }
   .foot-row ul { list-style: none; display: flex; flex-wrap: wrap; gap: 22px; padding: 0; margin: 0; font-weight: 600; }
   .foot-row a { color: #fff; text-underline-offset: 4px; }
 </style>
