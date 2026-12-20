@@ -102,7 +102,7 @@ What each column holds: `members` lists the whole team, leader first, one line p
    }
    ```
 
-3. In the trigger's **Settings**: turn on **Secure inputs** and **Secure outputs** (so the flow's run history doesn't show people's details), and under **Concurrency control** set the limit to 5.
+3. In the trigger's **Settings**: turn on **Secure inputs** and **Secure outputs** (so the flow's run history doesn't show people's details). Leave **Concurrency control off**: Power Automate refuses to save it together with a Response step, and it isn't needed, because the site's server already sends rows to the flow one at a time.
 4. **+ New step > Excel Online (Business) > Add a row into a table.** Location: OneDrive for Business. Document library: OneDrive. File: `Hawkathon Registrations.xlsx`. Table: `Registrations`. Fill each of the 14 boxes with the matching item from the trigger's dynamic content. In this step's **Settings**, turn on **Secure inputs** too.
 5. **+ New step > Response.** Status code `200`. Body: `{"ok": true}`. (The Response must come after "Add a row", so the site only says "registered" once the row is saved.)
 6. **Save**, then copy the trigger's **HTTP URL**. Treat it like a password: don't paste it in chats, documents or code. It goes only into Vercel (next steps). If it ever leaks, delete the trigger, add a new one (that gives a new URL) and update Vercel.
