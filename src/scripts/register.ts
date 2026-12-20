@@ -62,6 +62,18 @@ export function startRegister(win: RegWindow) {
   form.addEventListener('change', sync);
   sync();
 
+  // A message shown right under the field it's about (e.g. "team name already taken").
+  const slotFor = (name: string) => form.querySelector<HTMLElement>(`[data-error-for="${CSS.escape(name)}"]`);
+  const clearFieldErrors = () => {
+    form.querySelectorAll<HTMLElement>('[data-error-for]').forEach((s) => { s.hidden = true; s.textContent = ''; });
+    form.querySelectorAll('[aria-invalid="true"]').forEach((i) => i.removeAttribute('aria-invalid'));
+  };
+  form.addEventListener('input', (ev) => {
+    const el = ev.target as HTMLInputElement;
+    const slot = el?.name ? slotFor(el.name) : null;
+    if (slot) { slot.hidden = true; slot.textContent = ''; el.removeAttribute('aria-invalid'); }
+  });
+
   const say = (msg: string, kind: 'error' | 'info' = 'error') => {
     if (!status) return;
     status.textContent = msg;
@@ -83,6 +95,7 @@ export function startRegister(win: RegWindow) {
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     say('', 'info');
+    clearFieldErrors();
 
     if (!form.checkValidity()) {
       form.classList.add('tried');
@@ -136,7 +149,7 @@ export function startRegister(win: RegWindow) {
 
     if (devPreview) {
       console.info('[hawkathon] dev preview: nothing was sent.');
-      done(summary('HK3-DEVDEV'));
+      done(summary('HK2-DEVDEV'));
       return;
     }
 
@@ -154,8 +167,14 @@ export function startRegister(win: RegWindow) {
         done(summary(out.teamId));
         return;
       }
-      say(out.error || "That didn't go through. Please press Register again. Your details are still filled in.");
-      if (out.field) form.querySelector<HTMLElement>(`[name="${CSS.escape(out.field)}"]`)?.focus();
+      const message = out.error || "That didn't go through. Please press Register again. Your details are still filled in.";
+      say(message);
+      if (out.field) {
+        const input = form.querySelector<HTMLElement>(`[name="${CSS.escape(out.field)}"]`);
+        const slot = slotFor(out.field);
+        if (slot) { slot.textContent = message; slot.hidden = false; input?.setAttribute('aria-invalid', 'true'); }
+        input?.focus();
+      }
     } catch {
       say("That didn't go through. Check your internet and press Register again. Your details are still filled in.");
     } finally {

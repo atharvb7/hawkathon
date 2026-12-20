@@ -19,8 +19,10 @@ class FakeRedis {
   lists = new Map<string, string[]>();
   sets = new Map<string, Set<string>>();
   down = false;
+  failOn = '';
   run(c: (string | number)[]): unknown {
     const [op, ...a] = c.map(String);
+    if (this.failOn && op.toUpperCase() === this.failOn) throw new Error('fake redis: ' + op + ' failed');
     const list = (k: string) => this.lists.get(k) ?? (this.lists.set(k, []), this.lists.get(k)!);
     switch (op.toUpperCase()) {
       case 'SET': { if (a.includes('NX') && this.kv.has(a[0])) return null; this.kv.set(a[0], a[1]); return 'OK'; }
@@ -95,7 +97,7 @@ function world(opts: { store?: boolean; failRate?: number } = {}) {
 let n = 0;
 function team(i: number) {
   const p = (k: number) => ({ name: `Student ${i}-${k}`, email: `s${i}x${k}@example.com`, phone: `9${String(100000000 + i * 10 + k).padStart(9, '0')}`, course: 'BTech', year: '2nd year', diet: 'Veg' });
-  return { turnstileToken: 'ok', team: { name: `Team ${i}`, size: '3', category: 'Physical AI', fromUai: 'Yes', food: 'Yes' }, people: [p(1), p(2), p(3)], consent: { shareDetails: true, adults: true } };
+  return { turnstileToken: 'ok', team: { name: `Team ${i}`, size: '3', category: 'Inclusive India', fromUai: 'Yes', food: 'Yes' }, people: [p(1), p(2), p(3)], consent: { shareDetails: true, adults: true } };
 }
 function post(body: unknown, ip = `10.0.${n % 250}.${(n++ % 250) + 1}`) {
   return new Request('https://hawkathon.example/api/register', { method: 'POST', headers: { 'content-type': 'application/json', host: 'hawkathon.example', origin: 'https://hawkathon.example', 'x-forwarded-for': ip }, body: JSON.stringify(body) });
@@ -204,7 +206,7 @@ test('a copy run that runs out of time starts the next one by itself', async () 
     return w.f(url, init);
   }) as typeof fetch;
   const s = Store.from(w.env, f)!;
-  for (let i = 0; i < 5; i++) await s.save(`HK3-T${i}`, { teamId: `HK3-T${i}` } as never);
+  for (let i = 0; i < 5; i++) await s.save(`HK2-T${i}`, { teamId: `HK2-T${i}` } as never);
   const later: Promise<unknown>[] = [];
   // 200 ms of time; each row takes 300 ms, so only one gets copied in this run.
   const res = await handleDeliver(new Request('https://h.example/api/deliver', { headers: basic(ADMIN) }), w.env, f, (p) => later.push(p), 200);
@@ -224,10 +226,76 @@ test('no endless hand-overs while Power Automate is failing', async () => {
     return w.f(url, init);
   }) as typeof fetch;
   const s = Store.from(w.env, f)!;
-  await s.save('HK3-X', { teamId: 'HK3-X' } as never);
+  await s.save('HK2-X', { teamId: 'HK2-X' } as never);
   const later: Promise<unknown>[] = [];
   const out = await (await handleDeliver(new Request('https://h.example/api/deliver', { headers: basic(ADMIN) }), w.env, f, (p) => later.push(p))).json();
   await Promise.all(later);
   assert.equal(out.stillWaiting, 1);
   assert.equal(kicks, 0, 'waits for the next registration or the daily job instead');
+});
+
+const rename = (t: ReturnType<typeof team>, name: string) => ({ ...t, team: { ...t.team, name } });
+
+test('TEAM NAMES: a name that is already taken is refused (any capitals, spaces or punctuation)', async () => {
+  const w = world({ failRate: 0 });
+  assert.equal((await handle(post(rename(team(6000), 'Night Owls')), w.deps)).status, 200);
+  for (const [i, variant] of ['night owls', 'NIGHT   OWLS', 'Night-Owls!', 'nightowls'].entries()) {
+    const res = await handle(post(rename(team(6001 + i), variant)), w.deps);
+    const out = await res.json();
+    assert.equal(res.status, 409, variant);
+    assert.equal(out.field, 'teamName');
+    assert.match(out.error, /already registered with this team name/);
+  }
+  await Promise.all(w.background);
+  assert.equal(w.flow.rows.length, 1, 'only the first team went to Excel');
+});
+
+test('TEAM NAMES: after a name clash the leader can simply try again with another name', async () => {
+  const w = world({ failRate: 0 });
+  await handle(post(rename(team(6100), 'Hawks')), w.deps);
+  const clash = team(6101);
+  assert.equal((await handle(post(rename(clash, 'hawks')), w.deps)).status, 409);
+  const retry = await handle(post(rename(clash, 'Hawks United')), w.deps);
+  assert.equal(retry.status, 200, 'same leader, new name: accepted (the leader was not locked out)');
+});
+
+test('TEAM NAMES: 20 teams grab the same name at the same instant, exactly one gets it', async () => {
+  const w = world({ failRate: 0 });
+  const res = await Promise.all(Array.from({ length: 20 }, (_, i) => handle(post(rename(team(6200 + i), 'Zero Gravity')), w.deps)));
+  const codes = res.map((r) => r.status).sort();
+  assert.equal(codes.filter((c) => c === 200).length, 1);
+  assert.equal(codes.filter((c) => c === 409).length, 19);
+  assert.equal((await Store.from(w.env, w.f)!.counts()).total, 1);
+});
+
+test('TEAM NAMES: if saving fails, the name and the leader are given back', async () => {
+  const w = world({ failRate: 0 });
+  w.redis.failOn = 'RPUSH';
+  const t = rename(team(6300), 'Comeback Kids');
+  assert.equal((await handle(post(t), w.deps)).status, 503);
+  w.redis.failOn = '';
+  assert.equal((await handle(post(t), w.deps)).status, 200, 'the same team can register once the store is back');
+});
+
+test('TEAM NAMES: teams registered before name checking existed are protected too (backfill)', async () => {
+  const w = world({ failRate: 0 });
+  const s = Store.from(w.env, w.f)!;
+  await s.save('HK2-OLD1', { teamName: 'Early Birds' } as never);
+  await s.save('HK2-OLD2', { teamName: 'Late Owls' } as never);
+  assert.equal(await s.backfillTeamNames(), 2);
+  assert.equal(await s.backfillTeamNames(), 0, 'running again does nothing');
+  assert.equal((await handle(post(rename(team(6400), 'early-birds')), w.deps)).status, 409);
+  assert.equal((await handle(post(rename(team(6401), 'Brand New')), w.deps)).status, 200);
+  // the daily job runs it too
+  const out = await (await handleDeliver(new Request('https://h.example/api/deliver', { headers: basic(ADMIN) }), w.env, w.f)).json();
+  assert.equal(out.teamNamesIndexed, 0);
+});
+
+test('TEAM NAMES: registering itself protects the names of teams saved before the check existed', async () => {
+  const w = world({ failRate: 0 });
+  const s = Store.from(w.env, w.f)!;
+  await s.save('HK2-OLD9', { teamName: 'Day One Squad' } as never); // saved earlier, never indexed
+  const res = await handle(post(rename(team(6500), 'day one squad')), w.deps);
+  assert.equal(res.status, 409, 'no need to run any other job first');
+  assert.equal((await res.json()).field, 'teamName');
 });

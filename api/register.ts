@@ -27,6 +27,7 @@ const WINDOW_MS = 10 * 60 * 1000;
 export const MAX_PER_WINDOW = 60;
 const SAME_LEADER_MS = 10 * 60 * 1000;
 const DELIVER_BUDGET_MS = 45_000;
+const NAME_TAKEN = 'Another team has already registered with this team name. Please choose a different team name.';
 
 type Env = Record<string, string | undefined>;
 export type Deps = {
@@ -35,6 +36,8 @@ export type Deps = {
   fetch: typeof fetch;
   hits: Map<string, number[]>;
   leaders: Map<string, number>;
+  /** Team names taken, when there is no safety store (per server only). */
+  names?: Map<string, string>;
   /** Keeps background work (copying to Excel) running after the response is sent. */
   later: (p: Promise<unknown>) => void;
 };
@@ -45,6 +48,7 @@ const defaultDeps: Deps = {
   fetch: (input, init) => fetch(input, init),
   hits: new Map(),
   leaders: new Map(),
+  names: new Map(),
   later: (p) => waitUntil(p),
 };
 
@@ -139,6 +143,9 @@ export async function handle(req: Request, deps: Deps = defaultDeps): Promise<Re
   // Safety store path: save first, answer, then copy to Excel in the background.
   if (store) {
     let claimed: boolean;
+    // Make sure the names of teams registered before name checking existed are reserved too
+    // (a couple of cheap commands once everything is indexed).
+    await store.backfillTeamNames().catch(() => 0);
     try {
       claimed = await store.claimLeader(result.leaderEmail, result.teamId);
     } catch (err) {
@@ -146,11 +153,19 @@ export async function handle(req: Request, deps: Deps = defaultDeps): Promise<Re
       return json(503, { ok: false, error: "We couldn't save your registration just now. Please press Register again." });
     }
     if (!claimed) return json(409, { ok: false, error: 'A team led by this email is already registered. To change anything, email aipulse@universalai.in instead of registering again.' });
+    const undo = async () => {
+      await store.releaseLeader(result.leaderEmail).catch(() => {});
+      await store.releaseTeamName(result.teamKey, result.teamId).catch(() => {});
+    };
     try {
+      if (!(await store.claimTeamName(result.teamKey, result.teamId))) {
+        await store.releaseLeader(result.leaderEmail).catch(() => {});
+        return json(409, { ok: false, field: 'teamName', error: NAME_TAKEN });
+      }
       await store.save(result.teamId, result.row);
     } catch (err) {
       console.error('[register] save failed:', (err as Error).message);
-      await store.releaseLeader(result.leaderEmail).catch(() => {});
+      await undo();
       return json(503, { ok: false, error: "We couldn't save your registration just now. Please press Register again." });
     }
     if (flow) {
@@ -172,6 +187,8 @@ export async function handle(req: Request, deps: Deps = defaultDeps): Promise<Re
   const t = now.getTime();
   for (const [k, v] of deps.leaders) if (t - v > SAME_LEADER_MS) deps.leaders.delete(k);
   if (deps.leaders.has(result.leaderEmail)) return json(409, { ok: false, error: 'This team leader registered a team a few minutes ago. If something was wrong, email aipulse@universalai.in instead of registering again.' });
+  deps.names ??= new Map();
+  if (deps.names.has(result.teamKey)) return json(409, { ok: false, field: 'teamName', error: NAME_TAKEN });
 
   if (!flow) {
     console.error('[register] REGISTER_FLOW_URL is not set');
@@ -194,6 +211,7 @@ export async function handle(req: Request, deps: Deps = defaultDeps): Promise<Re
   }
 
   deps.leaders.set(result.leaderEmail, t);
+  deps.names.set(result.teamKey, result.teamId);
   return json(200, { ok: true, teamId: result.teamId, submittedAt: result.submittedAt });
 }
 

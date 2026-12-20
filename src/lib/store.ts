@@ -8,7 +8,7 @@
 // or Upstash's own names (UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN).
 
 import type { Row } from './registration.js';
-import { COLUMNS } from './registration.js';
+import { COLUMNS, teamKey } from './registration.js';
 
 type Env = Record<string, string | undefined>;
 type Cmd = (string | number)[];
@@ -17,6 +17,8 @@ const P = 'hk3:';
 const K = {
   team: (id: string) => `${P}team:${id}`,
   leader: (email: string) => `${P}leader:${email}`,
+  teamName: (key: string) => `${P}teamname:${key}`,
+  nameCursor: `${P}teamname:cursor`,
   all: `${P}all`,             // every team ID, in registration order
   pending: `${P}pending`,     // team IDs not yet in Excel, oldest first
   delivered: `${P}delivered`, // team IDs already in Excel
@@ -88,6 +90,40 @@ export class Store {
   }
   async releaseLeader(email: string): Promise<void> {
     await this.cmd(['DEL', K.leader(email)]);
+  }
+
+  /** Reserves a team name (see teamKey). False if another team already has it. Atomic, so two
+   *  teams submitting the same name at the same instant can't both get it. */
+  async claimTeamName(key: string, teamId: string): Promise<boolean> {
+    return (await this.cmd(['SET', K.teamName(key), teamId, 'NX'])) === 'OK';
+  }
+  /** Gives a name back, but only if it is still held by this team (never another team's). */
+  async releaseTeamName(key: string, teamId: string): Promise<void> {
+    if ((await this.cmd(['GET', K.teamName(key)])) === teamId) await this.cmd(['DEL', K.teamName(key)]);
+  }
+
+  /**
+   * Reserves the names of teams that registered before name checking existed. Safe to run any
+   * number of times; it remembers how far it got, so each team is read only once.
+   */
+  async backfillTeamNames(): Promise<number> {
+    const cursor = Number((await this.cmd(['GET', K.nameCursor])) ?? 0);
+    const total = Number(await this.cmd(['LLEN', K.all]));
+    let added = 0;
+    for (let i = cursor; i < total; i += 100) {
+      const ids = ((await this.cmd(['LRANGE', K.all, i, Math.min(i + 99, total - 1)])) as string[]) ?? [];
+      if (!ids.length) break;
+      const rows = (await this.cmd(['MGET', ...ids.map(K.team)])) as (string | null)[];
+      const cmds: Cmd[] = [];
+      rows.forEach((raw, n) => {
+        if (!raw) return;
+        const key = teamKey(String((JSON.parse(raw) as Row).teamName ?? ''));
+        if (key) cmds.push(['SET', K.teamName(key), ids[n], 'NX']);
+      });
+      if (cmds.length) for (const r of await this.many(cmds)) if (r === 'OK') added++;
+    }
+    await this.cmd(['SET', K.nameCursor, total]);
+    return added;
   }
 
   /** Saves the row and queues it for Excel, all or nothing. */

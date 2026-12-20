@@ -1,6 +1,6 @@
 # Hawkathon website
 
-The registration site for Hawkathon 3.0, the flagship hackathon of Universal AI University (third edition), run by AI Pulse. Built with [Astro](https://astro.build) and hosted on Vercel. Each team registers once, through its team leader, and is saved as one row in an Excel sheet in the university OneDrive.
+The registration site for Hawkathon 2.0, the flagship hackathon of Universal AI University (second edition), run by AI Pulse. Built with [Astro](https://astro.build) and hosted on Vercel. Each team registers once, through its team leader, and is saved as one row in an Excel sheet in the university OneDrive.
 
 Registration opens and closes automatically on the dates in `src/data/event.ts` (`registration.opens` / `registration.closes`), checked on the server. Team size limits are `teamMin` / `teamMax` there too.
 
@@ -24,6 +24,7 @@ The server step (`api/register.ts`, rules in `src/lib/registration.ts`, store in
 - creates the team ID and the India-time timestamp itself
 - defuses spreadsheet formulas: any cell starting with `=`, `+`, `-` or `@` gets a leading apostrophe so Excel shows it as text
 - refuses a second team from the same team leader
+- refuses a team name another team already has. Capitals, spaces and punctuation are ignored, so "Night Owls" and "night-owls" count as the same name. The name is reserved in the safety store with an atomic "first one wins" step, so two teams submitting the same name at the same instant can't both get it. The daily job also reserves the names of any teams registered before this check existed
 - never logs anyone's personal details
 
 The Power Automate link is a server secret (`REGISTER_FLOW_URL`), so it never appears in the page.
@@ -35,7 +36,7 @@ Use Node 24 (see `.nvmrc`).
 ```bash
 npm install
 npm run dev        # http://localhost:4322 (form shows the team card without sending anything)
-npm test           # 23 tests: security, validation, and load tests (150 teams at once, flaky Excel)
+npm test           # 31 tests: security, validation, unique team names, and load tests (150 teams at once, flaky Excel)
 npm run build      # production build in dist/
 ```
 
@@ -43,7 +44,8 @@ npm run build      # production build in dist/
 
 | What | File |
 | --- | --- |
-| Dates, problem statement categories and problem statements, timeline, FAQ, privacy notice details | `src/data/event.ts` (see the note above `tracks` for adding more) |
+| Dates, the three themes and their briefs, timeline, FAQ, privacy notice details | `src/data/event.ts` (the themes are the `themes` list) |
+| Logos of Universal AI University and AI Pulse | `public/logos/` |
 | The page | `src/pages/index.astro` |
 | Form logic in the browser | `src/scripts/register.ts` |
 | Server step (Vercel function) | `api/register.ts` |
@@ -72,7 +74,7 @@ Do these in order. Use the university account for Microsoft steps.
 4. Select the header row, then **Insert > Table** and tick "My table has headers". In **Table Design**, rename the table to `Registrations`.
 5. Turn on **Wrap Text** for the `members` column so each person shows on their own line.
 
-What each column holds: `members` lists the whole team, leader first, one line per person (name | email | phone | course, year | food). `food` gives meal counts, like `Yes (Veg 2, Jain 1)`. `consent` records that the leader confirmed all members agreed and are 18+. `submittedAt` is India time, like `21 Dec 2026, 4:12 pm`.
+What each column holds (`category` is the theme the team chose: Inclusive India, Safe India or Smarter India): `members` lists the whole team, leader first, one line per person (name | email | phone | course, year | food). `food` gives meal counts, like `Yes (Veg 2, Jain 1)`. `consent` records that the leader confirmed all members agreed and are 18+. `submittedAt` is India time, like `21 Dec 2026, 4:12 pm`.
 
 ### 2. Make the flow
 

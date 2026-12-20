@@ -7,7 +7,7 @@
 // - creates the team ID and the timestamp on the server
 // - builds the 14-column row for the Excel sheet
 
-import { event, tracks, years, diets, heardFromOptions } from '../data/event.js';
+import { event, themes, years, diets, heardFromOptions } from '../data/event.js';
 
 export const COLUMNS = [
   'submittedAt', 'teamId', 'teamName', 'teamSize', 'category', 'college', 'round1',
@@ -15,7 +15,8 @@ export const COLUMNS = [
 ] as const;
 export type Row = Record<(typeof COLUMNS)[number], string>;
 
-export const CATEGORIES = [...tracks.map((t) => t.name), 'Not sure yet'];
+/** The only values accepted for the Excel "category" column: the theme names. */
+export const CATEGORIES = themes.map((t) => t.name);
 const UAI_NAME = 'Universal AI University';
 
 export type Person = { name: string; email: string; phone: string; course: string; year: string; diet: string };
@@ -31,7 +32,13 @@ export type Submission = {
 };
 
 export type Problem = { status: number; error: string; field?: string };
-export type Accepted = { row: Row; teamId: string; submittedAt: string; leaderEmail: string };
+export type Accepted = { row: Row; teamId: string; teamKey: string; submittedAt: string; leaderEmail: string };
+
+/** What makes two team names "the same": capitals, spaces and punctuation don't count, so
+ *  "Night Owls", "night  owls" and "Night-Owls!" are one name. */
+export function teamKey(name: string): string {
+  return name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+}
 
 // ---------- cleaning ----------
 
@@ -60,7 +67,7 @@ export function indiaTime(d: Date): string {
 export function makeTeamId(): string {
   const abc = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no lookalike characters
   const bytes = crypto.getRandomValues(new Uint8Array(6));
-  return 'HK3-' + Array.from(bytes, (b) => abc[b % abc.length]).join('');
+  return 'HK2-' + Array.from(bytes, (b) => abc[b % abc.length]).join('');
 }
 
 // ---------- field rules ----------
@@ -110,9 +117,11 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
 
   const t = (typeof s.team === 'object' && s.team) ? s.team : {};
   const teamName = text(t.name, 'teamName', 'the team name', 2, 40); if (isProblem(teamName)) return teamName;
+  const key = teamKey(teamName);
+  if (key.length < 2) return { status: 400, field: 'teamName', error: 'Please use a team name with at least two letters or numbers.' };
   const size = Number(clean(t.size));
   if (!Number.isInteger(size) || size < event.teamMin || size > event.teamMax) return { status: 400, field: 'teamSize', error: `Teams have ${event.teamMin} to ${event.teamMax} members.` };
-  const category = oneOf(t.category, CATEGORIES, 'track', 'Please choose a category.'); if (isProblem(category)) return category;
+  const category = oneOf(t.category, CATEGORIES, 'track', 'Please choose a theme.'); if (isProblem(category)) return category;
   const fromUai = oneOf(t.fromUai, ['Yes', 'No'], 'fromUai', 'Please say whether your team is from Universal AI University.'); if (isProblem(fromUai)) return fromUai;
   let college = UAI_NAME;
   if (fromUai === 'No') {
@@ -176,5 +185,5 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
     heardFrom: heard,
   };
   for (const k of COLUMNS) row[k] = safeCell(row[k]);
-  return { row, teamId, submittedAt, leaderEmail: leader.email };
+  return { row, teamId, teamKey: key, submittedAt, leaderEmail: leader.email };
 }

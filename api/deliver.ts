@@ -15,11 +15,13 @@ export async function handleDeliver(req: Request, env: Env, f: typeof fetch, lat
   const flow = env.REGISTER_FLOW_URL;
   const head = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
   if (!store || !flow) return new Response(JSON.stringify({ ok: false, error: 'The safety store or REGISTER_FLOW_URL is not set up.' }), { status: 503, headers: head });
+  // Reserve the names of any teams registered before name checking existed (cheap after the first run).
+  const namesIndexed = await store.backfillTeamNames().catch(() => 0);
   const result = await store.deliver(flow, budgetMs, f);
   const counts = await store.counts();
   // Ran out of time with rows still waiting and Power Automate working: keep going in a new run.
   if (!result.error && result.waiting > 0 && result.delivered > 0) later(continueCopying(env, f));
-  return new Response(JSON.stringify({ ok: !result.error, copiedToExcelNow: result.delivered, stillWaiting: result.waiting, totalRegistrations: counts.total, anotherCopyRunning: !!result.busy, problem: result.error ?? null }, null, 2), { headers: head });
+  return new Response(JSON.stringify({ ok: !result.error, copiedToExcelNow: result.delivered, stillWaiting: result.waiting, totalRegistrations: counts.total, teamNamesIndexed: namesIndexed, anotherCopyRunning: !!result.busy, problem: result.error ?? null }, null, 2), { headers: head });
 }
 
 export function GET(request: Request): Promise<Response> {

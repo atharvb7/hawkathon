@@ -9,10 +9,10 @@ const C = {
 const SANS = 'Archivo, system-ui, sans-serif';
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 
-export const TRACK_SHORT: Record<string, string> = {
-  'Physical AI': 'Physical AI',
-  'Proactive software for untapped businesses': 'Proactive software',
-  'Not sure yet': 'Choosing soon',
+const THEME_COLOUR: Record<string, string> = {
+  'Inclusive India': C.blue,
+  'Safe India': C.limeInk,
+  'Smarter India': C.blue3,
 };
 
 function loadImage(src: string) {
@@ -65,7 +65,7 @@ export async function drawCard(canvas: HTMLCanvasElement, e: Entry) {
   ctx.fillStyle = C.ink; ctx.font = `900 44px ${SANS}`; (ctx as any).fontStretch = 'ultra-expanded';
   ctx.fillText('Hawkathon', P + 40, P + 42);
   ctx.fillStyle = C.muted; ctx.font = `500 26px ${MONO}`; (ctx as any).fontStretch = 'normal';
-  const ed = 'UAI · 3.0';
+  const ed = 'UAI · 2.0';
   ctx.fillText(ed, W - P - ctx.measureText(ed).width, P + 38);
 
   // HawkAI photo card
@@ -79,8 +79,8 @@ export async function drawCard(canvas: HTMLCanvasElement, e: Entry) {
   try { const img = await loadImage('/hawkai.webp').catch(() => loadImage('/hawkai.png')); ctx.drawImage(img, px, py, pw, ph); } catch {}
   ctx.restore();
 
-  // Track chip over the photo
-  const track = TRACK_SHORT[e.track] ?? e.track;
+  // Theme chip over the photo
+  const track = e.track;
   ctx.font = `800 34px ${SANS}`; (ctx as any).fontStretch = 'normal';
   const cw = Math.max(ctx.measureText(track).width, 150) + 56;
   const cx = px - 60, cy = py + 160;
@@ -88,8 +88,8 @@ export async function drawCard(canvas: HTMLCanvasElement, e: Entry) {
   ctx.shadowColor = 'rgba(11,18,51,.16)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
   roundRect(ctx, cx, cy, cw, 112, 26); ctx.fillStyle = C.paper; ctx.fill();
   ctx.restore();
-  ctx.fillStyle = C.muted; ctx.font = `500 22px ${MONO}`; ctx.fillText('TRACK', cx + 28, cy + 42);
-  ctx.fillStyle = e.track.startsWith('Proactive') ? C.limeInk : C.blue; ctx.font = `800 34px ${SANS}`;
+  ctx.fillStyle = C.muted; ctx.font = `500 22px ${MONO}`; ctx.fillText('THEME', cx + 28, cy + 42);
+  ctx.fillStyle = THEME_COLOUR[e.track] ?? C.blue; ctx.font = `800 34px ${SANS}`;
   ctx.fillText(track, cx + 28, cy + 86);
 
   // Name and details on a white panel
