@@ -8,7 +8,7 @@ import { handleExport } from '../api/export.ts';
 import { handleDeliver } from '../api/deliver.ts';
 import { Store } from '../src/lib/store.ts';
 
-const OPEN = new Date('2026-12-22T10:00:00+05:30');
+const OPEN = new Date('2026-12-25T10:00:00+05:30');
 const REDIS = 'https://fake-redis.example';
 const FLOW = 'https://flow.example/trigger';
 const ADMIN = 'correct-horse-battery-staple-42';
@@ -97,7 +97,7 @@ function world(opts: { store?: boolean; failRate?: number } = {}) {
 let n = 0;
 function team(i: number) {
   const p = (k: number) => ({ name: `Student ${i}-${k}`, email: `s${i}x${k}@example.com`, phone: `9${String(100000000 + i * 10 + k).padStart(9, '0')}`, course: 'BTech', year: '2nd year', diet: 'Veg' });
-  return { turnstileToken: 'ok', team: { name: `Team ${i}`, size: '3', category: 'Inclusive India', fromUai: 'Yes', food: 'Yes' }, people: [p(1), p(2), p(3)], consent: { shareDetails: true, adults: true } };
+  return { turnstileToken: 'ok', team: { name: `Team ${i}`, size: '3', category: 'Inclusive Bharat', fromUai: 'Yes', food: 'Yes' }, people: [p(1), p(2), p(3)], consent: { shareDetails: true, adults: true } };
 }
 function post(body: unknown, ip = `10.0.${n % 250}.${(n++ % 250) + 1}`) {
   return new Request('https://hawkathon.example/api/register', { method: 'POST', headers: { 'content-type': 'application/json', host: 'hawkathon.example', origin: 'https://hawkathon.example', 'x-forwarded-for': ip }, body: JSON.stringify(body) });

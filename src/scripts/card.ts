@@ -10,9 +10,9 @@ const SANS = 'Archivo, system-ui, sans-serif';
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 
 const THEME_COLOUR: Record<string, string> = {
-  'Inclusive India': C.blue,
-  'Safe India': C.limeInk,
-  'Smarter India': C.blue3,
+  'Inclusive Bharat': C.blue,
+  'Safe Bharat': C.limeInk,
+  'Smarter Bharat': C.blue3,
 };
 
 function loadImage(src: string) {

@@ -1,6 +1,12 @@
 // Everything the Hawkathon page says lives here.
-// Theme: "Soar", built on HawkAI's slogan: Soar high, soar far, soar fast, soar strong.
-// Dates are rough for now. Change them here and the whole page follows.
+const registration = {
+  opens: '2026-12-25T00:00:00+05:30',
+  closes: '2027-01-21T23:59:59+05:30',
+  opensLabel: '25 December',
+  closesLabel: '21 January',
+};
+const registrationDates = `${registration.opensLabel} to ${registration.closesLabel}`;
+const finale = { dates: '17–18 February', duration: '24 hours', teamsPerTheme: 14, fee: '₹500' };
 
 export const event = {
   name: 'Hawkathon',
@@ -10,13 +16,11 @@ export const event = {
   university: 'Universal AI University',
   place: 'Karjat',
   slogan: ['Soar high.', 'Soar far.', 'Soar fast.', 'Soar strong.'],
-  // Registration window (India time). Before it opens or after it closes, the form can't be sent.
-  registration: {
-    opens: '2026-12-21T00:00:00+05:30',
-    closes: '2027-01-21T23:59:59+05:30',
-    opensLabel: '21 December',
-    closesLabel: '21 January',
-  },
+  theme: 'Reimagine Bharat',
+  prizePool: '₹1,00,000+',
+  registration,
+  registrationDates,
+  finale,
   teamMin: 2,
   teamMax: 5,
   pulseSite: 'https://ai-pulse.fridayy.site',
@@ -24,7 +28,24 @@ export const event = {
   email: 'aipulse@universalai.in',
   address: 'Universal AI University, Kushivali, Karjat',
   description:
-    "Hawkathon 2.0 is Universal AI University's flagship hackathon, now in its second year, run by AI Pulse. Teams of 2 to 5 choose one of three themes: Inclusive India, Safe India or Smarter India. Registrations are open from 21 December to 21 January; the grand finale is at UAI, Karjat in mid February.",
+    `Reimagine Bharat at Hawkathon 2.0, Universal AI University's flagship hackathon. Teams of 2 to 5 choose Inclusive Bharat, Safe Bharat or Smarter Bharat. Register from ${registrationDates}. The 24-hour Grand Finale takes place on ${finale.dates} 2027 in Karjat.`,
+};
+
+export const sponsorship = {
+  deadline: '15 January 2027',
+  contact: 'Tejas Adhiya, President of AI Pulse',
+  benefits: [
+    { title: 'Brand visibility', text: 'Feature on the event website, social channels and campus materials, with placement based on your package.' },
+    { title: 'Meet student builders', text: 'Connect with teams for internships, hiring and mentorship.' },
+    { title: 'Put your product to work', text: 'Give students tools or credits to build with during the hackathon.' },
+  ],
+  packages: [
+    { name: 'Title', amount: '₹50,000' },
+    { name: 'Powered By', amount: '₹40,000' },
+    { name: 'Diamond', amount: '₹30,000' },
+    { name: 'Gold', amount: '₹20,000' },
+    { name: 'Silver', amount: '₹10,000' },
+  ],
 };
 
 // Privacy notice shown next to the form. Confirm these with the club before launch.
@@ -42,14 +63,13 @@ export const privacy = {
 // How it works: a real sequence, so it's numbered on the page.
 export const format = [
   { title: 'Form a team', text: 'Two to five people, any year, any college. First-years are welcome. The team leader registers the whole team.' },
-  { title: 'Pick a theme', text: 'Choose Inclusive India, Safe India or Smarter India. Each theme has a full brief on this page.' },
-  { title: 'Round 1', text: 'Late January, after registrations close. Online for teams from other colleges, on campus for Universal AI University teams.' },
-  { title: 'Grand finale', text: 'Mid February. The shortlisted teams meet at UAI, Karjat, to build, present and win.' },
+  { title: 'Pick a theme', text: 'Choose Inclusive Bharat, Safe Bharat or Smarter Bharat. Each theme has a full brief on this page.' },
+  { title: 'Round 1', text: `Free for every team. The top ${finale.teamsPerTheme} teams from each theme qualify for the Grand Finale.` },
+  { title: 'Grand Finale', text: `${finale.dates} ${event.year}. Finalists build and present at a 24-hour hackathon in Karjat. The participation fee is ${finale.fee} per qualifying team.` },
 ];
 
 // The three themes. Each shows as a box on the page; clicking it opens the full brief.
-// The text in `brief` is the official wording, kept exactly as supplied. To change a theme, edit it
-// here: the page, the registration form and the server's list of allowed themes all follow.
+// The page, the registration form and the server's list of allowed themes share this data.
 // (The Excel column for this is still called "category", so the Power Automate flow needs no change.)
 export type Theme = {
   id: string;
@@ -68,11 +88,11 @@ export const themes: Theme[] = [
   {
     id: 'inclusive',
     num: '01',
-    name: 'Inclusive India',
+    name: 'Inclusive Bharat',
     tagline: 'Intelligence beyond barriers.',
     summary: 'Affordable, accessible technology that empowers rural and underserved communities.',
     brief: [
-      'Millions of people across India face challenges in accessing modern technology due to limited internet connectivity, inadequate infrastructure, language barriers, financial constraints and limited digital literacy.',
+      'Millions of people across Bharat face challenges in accessing modern technology due to limited internet connectivity, inadequate infrastructure, language barriers, financial constraints and limited digital literacy.',
       'Participants are challenged to develop innovative, affordable and accessible technological solutions that empower rural and underserved communities. The solutions should address real-world challenges while considering limited resources and infrastructure.',
       'Participants are encouraged to explore offline-first applications, on-device AI, local language models, regional language support and resource-efficient technologies that make essential services accessible to everyone, regardless of their location or circumstances.',
     ],
@@ -81,11 +101,11 @@ export const themes: Theme[] = [
   {
     id: 'safe',
     num: '02',
-    name: 'Safe India',
+    name: 'Safe Bharat',
     tagline: 'Technology that protects lives.',
     summary: 'Solutions that identify risks early, prevent harm and improve emergency response.',
     brief: [
-      'Every day, people across India face preventable risks related to road accidents, medical emergencies, unsafe public spaces, natural disasters and inadequate emergency response systems.',
+      'Every day, people across Bharat face preventable risks related to road accidents, medical emergencies, unsafe public spaces, natural disasters and inadequate emergency response systems.',
       'Participants are challenged to develop innovative technological solutions that proactively identify risks, prevent accidents, improve emergency response and enhance public health and safety.',
       'Solutions may focus on intelligent monitoring, early warning systems, real-time risk detection, emergency assistance or preventive technologies that help individuals, communities and authorities make timely and informed decisions.',
       'The objective is to create practical solutions that reduce risks, prevent harm and contribute to a safer living environment.',
@@ -95,11 +115,11 @@ export const themes: Theme[] = [
   {
     id: 'smarter',
     num: '03',
-    name: 'Smarter India',
+    name: 'Smarter Bharat',
     tagline: 'Reinventing everyday systems.',
     summary: 'Intelligent solutions that improve productivity, optimise resources and simplify processes.',
     brief: [
-      'Many existing systems across India continue to rely on inefficient processes, repetitive manual tasks, fragmented information and ineffective resource management.',
+      'Many existing systems across Bharat continue to rely on inefficient processes, repetitive manual tasks, fragmented information and ineffective resource management.',
       'Participants are challenged to identify inefficiencies in everyday life, businesses, public services or infrastructure and develop intelligent technological solutions that improve productivity, optimize resources and simplify existing processes.',
       'Participants are encouraged to explore intelligent automation, autonomous agents, predictive analytics, smart infrastructure and data-driven decision-making to transform conventional systems into more efficient, sustainable and scalable alternatives.',
       'The objective is not simply to digitize existing processes, but to fundamentally improve how they operate.',
@@ -127,19 +147,19 @@ export type Stage = {
 
 // Round 1 and the shortlist are rough until the exact dates are fixed.
 export const timeline: Stage[] = [
-  { when: '21 December', title: 'Registrations open', text: 'The team leader registers the whole team, with every member’s details.', now: true },
-  { when: '21 January', title: 'Registrations close', text: 'The exact Round 1 date and instructions are sent to every registered team.' },
+  { when: registration.opensLabel, title: 'Registrations open', text: 'The team leader registers the whole team, with every member’s details.', now: true },
+  { when: registration.closesLabel, title: 'Registrations close', text: 'The exact Round 1 date and instructions are sent to every registered team.' },
   {
     when: 'Late January',
     title: 'Round 1',
-    text: 'Same themes, two venues.',
+    text: 'Free for all teams.',
     split: [
       { title: 'Online', text: 'Students from other colleges' },
       { title: 'On campus', text: 'Universal AI University students' },
     ],
   },
-  { when: 'Early February', title: 'Shortlist', text: 'The strongest teams from both venues move on to the finale.' },
-  { when: 'Mid February', title: 'Grand finale', text: 'Offline at Universal AI University, Kushivali, Karjat.', final: true },
+  { when: 'Early February', title: 'Shortlist', text: `The top ${finale.teamsPerTheme} teams from each theme advance.` },
+  { when: finale.dates, title: 'Grand Finale', text: `A 24-hour hackathon at ${event.address}. ${finale.fee} per qualifying team.`, final: true },
 ];
 
 export const faq: { q: string; a: string }[] = [
@@ -150,13 +170,14 @@ export const faq: { q: string; a: string }[] = [
   { q: 'Who can take part?', a: 'Any student from any college or university. UAI teams do Round 1 on campus. Everyone else does Round 1 online.' },
   { q: 'How big can a team be?', a: 'Two to five people. Solo entries are not allowed, so find at least one teammate.' },
   { q: 'Who fills in the registration form?', a: 'Only the team leader. They fill in their own details and the details of every other member, so the team is registered once.' },
-  { q: 'When can we register?', a: 'From 21 December to 21 January. After that the form closes.' },
-  { q: 'How do we choose a theme?', a: 'Pick the one your team cares about most. Open each theme on this page to read its full brief, then choose it in the registration form. The three themes are Inclusive India, Safe India and Smarter India.' },
-  { q: 'What happens in Round 1?', a: 'Every team works on its chosen theme and presents its idea. Detailed instructions go to every registered team after registrations close. The best teams from both venues go to the finale.' },
-  { q: 'How do I reach Karjat for the finale?', a: 'The finale is at Universal AI University, Kushivali, Karjat. Karjat is the last stop on the Central line, so any Karjat local from Mumbai gets you there, and long-distance trains from Pune stop there too. Finalists get directions from the station to campus.' },
+  { q: 'When can we register?', a: `From ${registrationDates}. After that the form closes.` },
+  { q: 'How do we choose a theme?', a: 'Open the briefs for Inclusive Bharat, Safe Bharat and Smarter Bharat, then choose your theme in the registration form.' },
+  { q: 'What happens in Round 1?', a: `Round 1 is completely free. Teams present an idea for their chosen theme. The top ${finale.teamsPerTheme} teams from each theme advance to the Grand Finale. Registered teams receive instructions after registrations close.` },
+  { q: 'When is the Grand Finale, and what does it cost?', a: `Round 2 is a 24-hour hackathon on ${finale.dates} ${event.year} at ${event.address}. Each qualifying team pays a ${finale.fee} participation fee.` },
+  { q: 'Is transport provided for the Grand Finale?', a: 'Yes. A shuttle bus will pick up finalists from Karjat railway station and drop them back there after the event.' },
   { q: 'Who do I contact with a question?', a: 'Email AI Pulse at aipulse@universalai.in, or message @aipulseuai on Instagram.' },
-  { q: 'Will there be food?', a: 'Tell us in the form if you want food at the offline rounds and what you eat. That is how we plan the meals.' },
-  { q: 'What are the prizes?', a: 'Prizes, judges and the exact dates will be announced soon. Follow AI Pulse on Instagram to hear first.' },
+  { q: 'Are meals included?', a: 'Yes, meals are included for finalists. Share your dietary preferences in the registration form so we can plan ahead.' },
+  { q: 'What is the prize pool?', a: `The total prize pool is ${event.prizePool} across all three themes.` },
 ];
 
 export const years = ['1st year', '2nd year', '3rd year', '4th year', '5th year', 'Postgraduate'];

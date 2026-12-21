@@ -21,7 +21,7 @@ The server step (`api/register.ts`, rules in `src/lib/registration.ts`, store in
 - limits each network to 60 registrations per 10 minutes (generous, because a campus Wi-Fi or a Jio connection is shared by many students), refuses huge or malformed requests, and refuses calls from other websites
 - checks every field again: lengths, email and phone formats, allowed values, team size matching the number of people, unique emails and phone numbers, both consent boxes
 - enforces the registration dates with the server's clock
-- creates the team ID and the India-time timestamp itself
+- creates the team ID and the IST timestamp itself
 - defuses spreadsheet formulas: any cell starting with `=`, `+`, `-` or `@` gets a leading apostrophe so Excel shows it as text
 - refuses a second team from the same team leader
 - refuses a team name another team already has. Capitals, spaces and punctuation are ignored, so "Night Owls" and "night-owls" count as the same name. The name is reserved in the safety store with an atomic "first one wins" step, so two teams submitting the same name at the same instant can't both get it. The daily job also reserves the names of any teams registered before this check existed
@@ -59,7 +59,7 @@ npm run build      # production build in dist/
 | HawkAI mascot image | `public/hawkai.png` |
 | Registration card (share image) | `src/scripts/card.ts` |
 
-## Set up before 21 December
+## Set up before 25 December
 
 Do these in order. Use the university account for Microsoft steps.
 
@@ -74,7 +74,7 @@ Do these in order. Use the university account for Microsoft steps.
 4. Select the header row, then **Insert > Table** and tick "My table has headers". In **Table Design**, rename the table to `Registrations`.
 5. Turn on **Wrap Text** for the `members` column so each person shows on their own line.
 
-What each column holds (`category` is the theme the team chose: Inclusive India, Safe India or Smarter India): `members` lists the whole team, leader first, one line per person (name | email | phone | course, year | food). `food` gives meal counts, like `Yes (Veg 2, Jain 1)`. `consent` records that the leader confirmed all members agreed and are 18+. `submittedAt` is India time, like `21 Dec 2026, 4:12 pm`.
+What each column holds (`category` is the theme the team chose: Inclusive Bharat, Safe Bharat or Smarter Bharat): `members` lists the whole team, leader first, one line per person (name | email | phone | course, year | food). `food` gives meal counts, like `Yes (Veg 2, Jain 1)`. `consent` records that the leader confirmed all members agreed and are 18+. `submittedAt` is in IST, like `21 Dec 2026, 4:12 pm`.
 
 ### 2. Make the flow
 
@@ -132,7 +132,7 @@ What each column holds (`category` is the theme the team chose: Inclusive India,
    Keeping `REGISTER_FLOW_URL` on Production only means preview deployments can never write real rows. In production, the server refuses all registrations if `TURNSTILE_SECRET_KEY` is missing, so a forgotten key can't leave the sheet unprotected.
 4. Redeploy. Then check:
    - Open `https://<your site>/api/register` in a browser. It should say `{"ok":false,"error":"Use POST."}`, which means the server step is running.
-   - Register a test team (after 21 December, or temporarily change `registration.opens`), check the row appears in the sheet, then delete the test row.
+   - Register a test team (on or after 25 December, or temporarily change `registration.opens`), check the row appears in the sheet, then delete the test row.
    - Open `https://<your site>/api/export`, enter any username and the `ADMIN_PASSWORD`: a spreadsheet of all registrations downloads.
 5. Set `site` in `astro.config.mjs` to the real address, and use the same address for the hackathon's `rsvp` in the AI Pulse website (`website/src/content/events/2027-02-hackathon.md`).
 

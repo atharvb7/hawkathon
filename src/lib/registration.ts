@@ -121,7 +121,9 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
   if (key.length < 2) return { status: 400, field: 'teamName', error: 'Please use a team name with at least two letters or numbers.' };
   const size = Number(clean(t.size));
   if (!Number.isInteger(size) || size < event.teamMin || size > event.teamMax) return { status: 400, field: 'teamSize', error: `Teams have ${event.teamMin} to ${event.teamMax} members.` };
-  const category = oneOf(t.category, CATEGORIES, 'track', 'Please choose a theme.'); if (isProblem(category)) return category;
+  // Accept submissions from tabs opened before the theme names changed.
+  const themeName = clean(t.category).replace(/ India$/, ' Bharat');
+  const category = oneOf(themeName, CATEGORIES, 'track', 'Please choose a theme.'); if (isProblem(category)) return category;
   const fromUai = oneOf(t.fromUai, ['Yes', 'No'], 'fromUai', 'Please say whether your team is from Universal AI University.'); if (isProblem(fromUai)) return fromUai;
   let college = UAI_NAME;
   if (fromUai === 'No') {
