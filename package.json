@@ -7,7 +7,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "loadtest": "tsx test/load/register-500.ts",
+    "loadtest:visitors": "tsx test/load/visitors-500.ts"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.5",
