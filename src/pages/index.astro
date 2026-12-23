@@ -5,7 +5,7 @@ import { event, format, themes, roles, timeline, faq, sponsorship, years, diets,
 // Cloudflare Turnstile (the human check). Public site key; the secret key lives only on the server.
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
-const title = `Hawkathon ${event.edition} | Universal AI University`;
+const title = `Hawkathon ${event.edition} | ${event.university}`;
 const canonical = new URL('/', Astro.site);
 
 // Small line icons for the team roles.
@@ -64,12 +64,12 @@ const icons: Record<string, string> = {
         <div class="wrap hero-in">
           <div class="hero-copy">
             <div class="hero-heading">
-              <div class="orgs" role="group" aria-label="Organised by Universal AI University and AI Pulse">
-                <a href="https://www.universalai.in/" rel="noopener" target="_blank"><img src="/logos/uai.png" alt="Universal AI University" width="437" height="120" /></a>
+              <div class="orgs" role="group" aria-label={`Organised by ${event.university} and ${event.host}`}>
+                <a href="https://www.universalai.in/" rel="noopener" target="_blank"><img src="/logos/uai.png" alt={event.university} width="437" height="120" /></a>
                 <i aria-hidden="true"></i>
-                <a href={event.pulseSite} rel="noopener"><img src="/logos/ai-pulse.png" alt="AI Pulse" width="231" height="150" /></a>
+                <a href={event.pulseSite} rel="noopener"><img src="/logos/ai-pulse.png" alt={event.host} width="231" height="150" /></a>
               </div>
-              <p class="mono">Universal AI University · Flagship hackathon · Second edition</p>
+              <p class="mono">{event.university} · Flagship hackathon · Second edition</p>
               <h1 id="hero-title" class="wordmark">Hawk<span>athon<sup class="ver">{event.edition}</sup></span></h1>
             </div>
             <div class="hero-message">
@@ -88,7 +88,7 @@ const icons: Record<string, string> = {
             </ul>
           </div>
           <figure class="mascot">
-            <img src="/hawkai-cutout.webp" alt="HawkAI, the Universal AI University mascot, in a blue tracksuit, pointing up" width="462" height="880" fetchpriority="high" />
+            <img src="/hawkai-cutout.webp" alt="HawkAI, the Universal Ai University mascot, in a blue tracksuit, pointing up" width="462" height="880" fetchpriority="high" />
             <figcaption class="mono">HawkAI, UAI's mascot</figcaption>
           </figure>
         </div>
@@ -252,14 +252,14 @@ const icons: Record<string, string> = {
 
               <fieldset>
                 <legend>College details</legend>
-                <p class="sub" id="uai-label">Is your team from Universal AI University?</p>
+                <p class="sub" id="uai-label">Is your team from {event.university}?</p>
                 <div class="choices" role="radiogroup" aria-labelledby="uai-label">
                   <label class="choice"><input type="radio" name="fromUai" value="Yes" required /><span>Yes, we’re at UAI</span></label>
                   <label class="choice"><input type="radio" name="fromUai" value="No" /><span>No, another college</span></label>
                 </div>
                 <p class="reveal note" data-when="fromUai=Yes" hidden>Your team does Round 1 offline, on campus.</p>
                 <p class="reveal note" data-when="fromUai=No" hidden>Your team does Round 1 online.</p>
-                <p class="directory-hint" id="directory-hint">Start typing for suggestions, or enter your own college and city.</p>
+                <p class="directory-hint" id="directory-hint">Start typing for suggestions. <strong>Not in the list?</strong> Enter your college or city manually.</p>
                 <div class="two">
                   <label class="field">
                     <span>College or university</span>
@@ -333,16 +333,16 @@ const icons: Record<string, string> = {
                 <label class="field"><span>How did you hear about Hawkathon? <em>(optional)</em></span>
                   <select name="heardFrom">
                     <option value="">Choose</option>
-                    {heardFromOptions.map((h) => <option>{h}</option>)}
+                    {heardFromOptions.map((h) => <option value={h}>{h.replace('AI Pulse', event.host)}</option>)}
                   </select>
                 </label>
                 <div class="privacy">
                   <p class="mono">How we use your details</p>
-                  <p>AI Pulse collects the names, emails, WhatsApp numbers, course, year, college, city and food preferences in this form only to run Hawkathon {event.edition}: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal AI University Microsoft 365 account, with a backup copy in a secure database, and only the organisers can open either. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
+                  <p>Ai Pulse collects the names, emails, WhatsApp numbers, course, year, college, city and food preferences in this form only to run Hawkathon {event.edition}: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal Ai University Microsoft 365 account, with a backup copy in a secure database, and only the organisers can open either. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
                 </div>
                 <label class="check">
                   <input type="checkbox" name="consentShare" required />
-                  <span>Every team member has agreed to share their details for Hawkathon and to be contacted by AI Pulse on email and WhatsApp.</span>
+                  <span>Every team member has agreed to share their details for Hawkathon and to be contacted by Ai Pulse on email and WhatsApp.</span>
                 </label>
                 <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
               </fieldset>
@@ -411,23 +411,23 @@ const icons: Record<string, string> = {
       <div class="wrap">
         <p class="foot-slogan">{event.slogan.map((s) => <span>{s}</span>)}</p>
         <div class="foot-cta">
-          <p>Hawkathon is the flagship hackathon of {event.university}, run by <a href={event.pulseSite}>AI Pulse</a>, the student AI club.</p>
+          <p>Hawkathon is the flagship hackathon of {event.university}, run by <a href={event.pulseSite}>{event.host}</a>, the student Ai club.</p>
           <address class="foot-contact"><a href={`mailto:${event.email}`}>{event.email}</a><span>{event.address}</span></address>
           <a class="btn light" href="#register">Register your team</a>
         </div>
         <div class="foot-orgs">
           <p class="mono">Organised by</p>
           <div class="org-card">
-            <a href="https://www.universalai.in/" rel="noopener" target="_blank"><img src="/logos/uai.png" alt="Universal AI University" width="437" height="120" loading="lazy" /></a>
+            <a href="https://www.universalai.in/" rel="noopener" target="_blank"><img src="/logos/uai.png" alt={event.university} width="437" height="120" loading="lazy" /></a>
             <i aria-hidden="true"></i>
-            <a href={event.pulseSite} rel="noopener"><img src="/logos/ai-pulse.png" alt="AI Pulse" width="231" height="150" loading="lazy" /></a>
+            <a href={event.pulseSite} rel="noopener"><img src="/logos/ai-pulse.png" alt={event.host} width="231" height="150" loading="lazy" /></a>
           </div>
         </div>
         <div class="foot-row">
           <a class="foot-logo" href="#top" aria-label={`Hawkathon ${event.edition}, back to top`}><img src="/logos/hawkathon-320.webp" alt={`Hawkathon ${event.edition}`} width="320" height="113" loading="lazy" /></a>
           <ul>
             <li><a href={event.instagram} rel="noopener" target="_blank">Instagram</a></li>
-            <li><a href={event.pulseSite}>AI Pulse website</a></li>
+            <li><a href={event.pulseSite}>{event.host} website</a></li>
             <li><a href="#sponsorship">Sponsorship</a></li>
             <li><a href="#faq">FAQ</a></li>
           </ul>
@@ -518,7 +518,7 @@ const icons: Record<string, string> = {
       });
 
       done.querySelector('[data-share]')!.addEventListener('click', async () => {
-        const text = `Our team just registered for Hawkathon ${event.edition}, Universal AI University's flagship hackathon. Register here: ${location.origin}`;
+        const text = `Our team just registered for Hawkathon ${event.edition}, ${event.university}'s flagship hackathon. Register here: ${location.origin}`;
         const b = await blob();
         const file = b ? new File([b], fileName(), { type: 'image/png' }) : null;
         try {
@@ -577,6 +577,7 @@ const icons: Record<string, string> = {
   .hero > .wrap { width: 100%; }
   .hero-in { display: grid; gap: 32px; align-items: center; padding-bottom: 28px; }
   .hero-copy { display: grid; justify-items: start; }
+  .hero-heading > .mono { text-transform: none; }
   .wordmark { margin-top: 14px; font-size: calc((100vw - 2 * var(--gutter)) / 4.25); font-weight: 900; font-stretch: 125%; line-height: .9; letter-spacing: -.05em; }
   .wordmark span { display: block; color: var(--blue); }
   .wordmark .ver { display: inline-block; margin-left: .12em; padding: .12em .34em .1em; vertical-align: .95em; border-radius: 999px; background: var(--lime); color: var(--ink); font-size: .26em; font-weight: 800; font-stretch: 100%; letter-spacing: 0; line-height: 1; }

@@ -123,8 +123,8 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
   // Accept submissions from tabs opened before the theme names changed.
   const themeName = clean(t.category).replace(/ India$/, ' Bharat');
   const category = oneOf(themeName, CATEGORIES, 'track', 'Please choose a theme.'); if (isProblem(category)) return category;
-  const fromUai = oneOf(t.fromUai, ['Yes', 'No'], 'fromUai', 'Please say whether your team is from Universal AI University.'); if (isProblem(fromUai)) return fromUai;
-  const university = fromUai === 'Yes' ? event.university : text(t.university, 'university', 'your college or university', 2, 120);
+  const fromUai = oneOf(t.fromUai, ['Yes', 'No'], 'fromUai', `Please say whether your team is from ${event.university}.`); if (isProblem(fromUai)) return fromUai;
+  const university = fromUai === 'Yes' ? 'Universal AI University' : text(t.university, 'university', 'your college or university', 2, 120);
   if (isProblem(university)) return university;
   let college = university;
   // Older UAI form submissions had no city field. New forms always send it.

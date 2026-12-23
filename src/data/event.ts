@@ -12,8 +12,8 @@ export const event = {
   name: 'Hawkathon',
   edition: '2.0',
   year: '2027',
-  host: 'AI Pulse',
-  university: 'Universal AI University',
+  host: 'Ai Pulse',
+  university: 'Universal Ai University',
   place: 'Karjat',
   slogan: ['Soar high.', 'Soar far.', 'Soar fast.', 'Soar strong.'],
   theme: 'Reimagine Bharat',
@@ -26,14 +26,14 @@ export const event = {
   pulseSite: 'https://ai-pulse.fridayy.site',
   instagram: 'https://www.instagram.com/aipulseuai/',
   email: 'aipulse@universalai.in',
-  address: 'Universal AI University, Kushivali, Karjat',
+  address: 'Universal Ai University, Kushivali, Karjat',
   description:
-    `Reimagine Bharat at Hawkathon 2.0, Universal AI University's flagship hackathon. Teams of 2 to 5 choose Inclusive Bharat, Safe Bharat or Smarter Bharat. Register from ${registrationDates}. The 24-hour Grand Finale takes place on ${finale.dates} 2027 in Karjat.`,
+    `Reimagine Bharat at Hawkathon 2.0, Universal Ai University's flagship hackathon. Teams of 2 to 5 choose Inclusive Bharat, Safe Bharat or Smarter Bharat. Register from ${registrationDates}. The 24-hour Grand Finale takes place on ${finale.dates} 2027 in Karjat.`,
 };
 
 export const sponsorship = {
   deadline: '15 January 2027',
-  contact: 'Tejas Adhiya, President of AI Pulse',
+  contact: 'Tejas Adhiya, President of Ai Pulse',
   benefits: [
     { title: 'Brand visibility', text: 'Feature on the event website, social channels and campus materials, with placement based on your package.' },
     { title: 'Meet student builders', text: 'Connect with teams for internships, hiring and mentorship.' },
@@ -88,9 +88,9 @@ export const themes: Theme[] = [
     brief: [
       'Millions of people across Bharat face challenges in accessing modern technology due to limited internet connectivity, inadequate infrastructure, language barriers, financial constraints and limited digital literacy.',
       'Participants are challenged to develop innovative, affordable and accessible technological solutions that empower rural and underserved communities. The solutions should address real-world challenges while considering limited resources and infrastructure.',
-      'Participants are encouraged to explore offline-first applications, on-device AI, local language models, regional language support and resource-efficient technologies that make essential services accessible to everyone, regardless of their location or circumstances.',
+      'Participants are encouraged to explore offline-first applications, on-device Ai, local language models, regional language support and resource-efficient technologies that make essential services accessible to everyone, regardless of their location or circumstances.',
     ],
-    explore: ['Offline-first applications', 'On-device AI', 'Local language models', 'Regional language support', 'Resource-efficient technologies'],
+    explore: ['Offline-first applications', 'On-device Ai', 'Local language models', 'Regional language support', 'Resource-efficient technologies'],
   },
   {
     id: 'safe',
@@ -125,7 +125,7 @@ export const themes: Theme[] = [
 // What a strong team covers. Advice only; nobody picks a role in the form.
 export const roles: { id: 'build' | 'code' | 'design' | 'talk'; name: string; text: string }[] = [
   { id: 'build', name: 'The builder', text: 'Turns the idea into something that really works, whether it is an app, a device or an automation.' },
-  { id: 'code', name: 'The coder', text: 'Writes the logic and connects the AI, the data and the app.' },
+  { id: 'code', name: 'The coder', text: 'Writes the logic and connects the Ai, the data and the app.' },
   { id: 'design', name: 'The designer', text: 'Makes it simple enough for anyone to use in one look, in any language.' },
   { id: 'talk', name: 'The storyteller', text: 'Talks to real users, then presents the idea so the judges remember it.' },
 ];
@@ -149,7 +149,7 @@ export const timeline: Stage[] = [
     text: 'Free for all teams.',
     split: [
       { title: 'Online', text: 'Students from other colleges' },
-      { title: 'On campus', text: 'Universal AI University students' },
+      { title: 'On campus', text: 'Universal Ai University students' },
     ],
   },
   { when: 'Early February', title: 'Shortlist', text: `The top ${finale.teamsPerTheme} teams from each theme advance.` },
@@ -169,7 +169,7 @@ export const faq: { q: string; a: string }[] = [
   { q: 'What happens in Round 1?', a: `Round 1 is completely free. Teams present an idea for their chosen theme. The top ${finale.teamsPerTheme} teams from each theme advance to the Grand Finale. Registered teams receive instructions after registrations close.` },
   { q: 'When is the Grand Finale, and what does it cost?', a: `Round 2 is a 24-hour hackathon on ${finale.dates} ${event.year} at ${event.address}. Each qualifying team pays a ${finale.fee} participation fee.` },
   { q: 'Is transport provided for the Grand Finale?', a: 'Yes. A shuttle bus will pick up finalists from Karjat railway station and drop them back there after the event.' },
-  { q: 'Who do I contact with a question?', a: 'Email AI Pulse at aipulse@universalai.in, or message @aipulseuai on Instagram.' },
+  { q: 'Who do I contact with a question?', a: 'Email Ai Pulse at aipulse@universalai.in, or message @aipulseuai on Instagram.' },
   { q: 'Are meals included?', a: 'Yes, meals are included for finalists. Share your dietary preferences in the registration form so we can plan ahead.' },
   { q: 'What is the prize pool?', a: `The total prize pool is ${event.prizePool} across all three themes.` },
 ];
