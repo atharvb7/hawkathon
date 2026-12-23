@@ -88,7 +88,7 @@ const icons: Record<string, string> = {
             </ul>
           </div>
           <figure class="mascot">
-            <div class="photo"><picture><source srcset="/hawkai.webp" type="image/webp" /><img src="/hawkai.png" alt="HawkAI, the Universal AI University mascot, in a blue tracksuit, pointing up" width="207" height="394" fetchpriority="high" /></picture></div>
+            <img src="/hawkai-cutout.webp" alt="HawkAI, the Universal AI University mascot, in a blue tracksuit, pointing up" width="462" height="880" fetchpriority="high" />
             <figcaption class="mono">HawkAI, UAI's mascot</figcaption>
           </figure>
         </div>
@@ -246,22 +246,34 @@ const icons: Record<string, string> = {
                 <p class="sub">Theme</p>
                 <div class="choices stack">
                   {themes.map((t) => (<label class="choice"><input type="radio" name="track" value={t.name} required /><span>{t.name}</span></label>))}
-                  <a class="choice-see" href="#themes">Not sure? See the themes</a>
+                  <a class="choice-see" href="#themes">See what to build for each of these three themes</a>
                 </div>
               </fieldset>
 
               <fieldset>
-                <legend>Is your team from Universal AI University?</legend>
-                <div class="choices">
-                  <label class="choice"><input type="radio" name="fromUai" value="Yes" required /><span>Yes, we're at UAI</span></label>
+                <legend>College details</legend>
+                <p class="sub" id="uai-label">Is your team from Universal AI University?</p>
+                <div class="choices" role="radiogroup" aria-labelledby="uai-label">
+                  <label class="choice"><input type="radio" name="fromUai" value="Yes" required /><span>Yes, we’re at UAI</span></label>
                   <label class="choice"><input type="radio" name="fromUai" value="No" /><span>No, another college</span></label>
                 </div>
                 <p class="reveal note" data-when="fromUai=Yes" hidden>Your team does Round 1 offline, on campus.</p>
-                <div class="reveal" data-when="fromUai=No" hidden>
-                  <p class="note">Your team does Round 1 online.</p>
-                  <label class="field"><span>College or university</span><input name="university" required maxlength="120" autocomplete="organization" /></label>
-                  <label class="field"><span>City</span><input name="city" required maxlength="60" /></label>
+                <p class="reveal note" data-when="fromUai=No" hidden>Your team does Round 1 online.</p>
+                <p class="directory-hint" id="directory-hint">Start typing for suggestions, or enter your own college and city.</p>
+                <div class="two">
+                  <label class="field">
+                    <span>College or university</span>
+                    <input name="university" required minlength="2" maxlength="120" autocomplete="off" list="university-options" aria-describedby="directory-hint university-error" />
+                    <span class="field-error" id="university-error" data-error-for="university" role="alert" hidden></span>
+                  </label>
+                  <label class="field">
+                    <span>City</span>
+                    <input name="city" required minlength="2" maxlength="60" autocomplete="off" list="city-options" aria-describedby="directory-hint city-error" />
+                    <span class="field-error" id="city-error" data-error-for="city" role="alert" hidden></span>
+                  </label>
                 </div>
+                <datalist id="university-options"></datalist>
+                <datalist id="city-options"></datalist>
               </fieldset>
 
               <fieldset>
@@ -326,15 +338,11 @@ const icons: Record<string, string> = {
                 </label>
                 <div class="privacy">
                   <p class="mono">How we use your details</p>
-                  <p>AI Pulse collects the names, emails, WhatsApp numbers, course, year, college and food preferences in this form only to run Hawkathon {event.edition}: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal AI University Microsoft 365 account, with a backup copy in a secure database, and only the organisers can open either. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
+                  <p>AI Pulse collects the names, emails, WhatsApp numbers, course, year, college, city and food preferences in this form only to run Hawkathon {event.edition}: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal AI University Microsoft 365 account, with a backup copy in a secure database, and only the organisers can open either. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
                 </div>
                 <label class="check">
                   <input type="checkbox" name="consentShare" required />
                   <span>Every team member has agreed to share their details for Hawkathon and to be contacted by AI Pulse on email and WhatsApp.</span>
-                </label>
-                <label class="check">
-                  <input type="checkbox" name="consentAdults" required />
-                  <span>Every team member is 18 or older. (If someone in your team is under 18, email {privacy.contact} before registering.)</span>
                 </label>
                 <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
               </fieldset>
@@ -378,11 +386,7 @@ const icons: Record<string, string> = {
             </ul>
             <div class="sponsor-packages">
               <h3>Partnership packages</h3>
-              <dl>
-                {sponsorship.packages.map((tier) => (
-                  <div><dt class="mono">{tier.name}</dt><dd>{tier.amount}</dd></div>
-                ))}
-              </dl>
+              <ul>{sponsorship.packages.map((tier) => <li>{tier}</li>)}</ul>
               <p>Custom packages are available for cash, product credits, merchandise or mentorship.</p>
             </div>
           </div>
@@ -605,11 +609,10 @@ const icons: Record<string, string> = {
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
   .mascot { margin: 0; justify-self: center; width: min(76vw, 300px); }
-  .photo {
-    display: grid; place-items: center; padding: 14px; border-radius: var(--radius);
-    background: linear-gradient(145deg, #fff, #edf3f8); box-shadow: var(--shadow);
+  .mascot img {
+    width: auto; height: clamp(240px, 41svh, 410px); margin-inline: auto; object-fit: contain;
+    filter: drop-shadow(0 14px 22px rgba(11, 18, 51, .14));
   }
-  .photo img { width: auto; height: clamp(240px, 41svh, 410px); object-fit: contain; }
   .hero-tracks { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 22px 0 0; }
   .chip {
     display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 12px;
@@ -713,7 +716,7 @@ const icons: Record<string, string> = {
   .brief { display: grid; gap: 14px; }
   .brief p { color: var(--ink-2); max-width: 64ch; }
   .brief p:first-child { font-size: 17px; color: var(--ink); }
-  .choice-see { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 16px; border-radius: 14px; border: 1.5px dashed var(--blue); color: var(--blue); font-weight: 700; text-decoration: none; background: rgba(30, 61, 219, .04); transition: background-color .15s; }
+  .choice-see { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 16px; border-radius: 14px; border: 1.5px dashed var(--blue); color: var(--blue); font-weight: 700; text-align: center; text-decoration: none; background: rgba(30, 61, 219, .04); transition: background-color .15s; }
   .choice-see:hover { background: rgba(30, 61, 219, .1); }
   .choice-see:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
   .fit ul { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -835,6 +838,7 @@ const icons: Record<string, string> = {
   .reveal[hidden] { display: none; }
   .note { font-weight: 600; font-size: 15px; color: var(--lime-ink); }
   .sub { font-weight: 600; font-size: 15px; color: var(--ink-2); }
+  .directory-hint { color: var(--muted); font-size: 14px; }
   .check { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: start; font-size: 15px; color: var(--ink-2); cursor: pointer; }
   .check input { width: 22px; height: 22px; min-height: 0; padding: 0; margin: 1px 0 0; border-radius: 6px; border: 1.5px solid var(--line-2); background: #fff; display: grid; place-items: center; }
   .check input:checked { background: var(--blue); border-color: var(--blue); }
@@ -872,10 +876,9 @@ const icons: Record<string, string> = {
   .sponsor-benefits { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; }
   .sponsor-benefits li { display: grid; gap: 5px; padding: 14px 0; border-top: 1px solid var(--line-2); }
   .sponsor-benefits h3, .sponsor-packages h3 { font-size: 20px; }
-  .sponsor-packages dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; margin: 12px 0; }
-  .sponsor-packages dl > div { background: #edf1fa; border-radius: 12px; padding: 12px; }
-  .sponsor-packages dl > div:first-child { background: #e0e9fb; }
-  .sponsor-packages dd { margin: 2px 0 0; color: var(--blue-3); font-weight: 800; font-size: 19px; }
+  .sponsor-packages ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+  .sponsor-packages li { background: #edf1fa; border-radius: 999px; padding: 7px 14px; color: var(--blue-3); font-weight: 700; }
+  .sponsor-packages li:first-child { background: #e0e9fb; }
   @media (min-width: 900px) {
     .sponsor-panel { grid-template-columns: 1.15fr .85fr; align-items: start; }
     .sponsor-packages { grid-column: 1 / -1; }
@@ -958,8 +961,7 @@ const icons: Record<string, string> = {
     .prize strong { font-size: clamp(21px, 5.6vw, 30px); }
     .prize .mono { font-size: 10px; }
     .mascot { grid-column: 2; grid-row: 2; width: 100%; }
-    .photo { padding: 4px; border-radius: 16px; box-shadow: 0 8px 28px rgba(30, 61, 219, .12), 0 0 0 1px var(--line); }
-    .photo img { width: 100%; height: auto; max-height: 220px; border-radius: 12px; }
+    .mascot img { width: 100%; height: auto; max-height: 220px; }
     .mascot figcaption { display: none; }
     .hero-watermark { top: 32%; }
     .flight { opacity: .5; }
@@ -1019,17 +1021,11 @@ const icons: Record<string, string> = {
     .sponsor-panel .h2 { font-size: clamp(29px, 6.8vw, 42px); }
     .sponsor-benefits li { padding: 10px 0; }
     .sponsor-benefits h3, .sponsor-packages h3 { font-size: 17px; }
-    .sponsor-packages dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .sponsor-packages dl > div:first-child { grid-column: 1 / -1; }
-    .sponsor-packages dd { font-size: 17px; }
     .sponsor-contact .btn { min-height: 46px; font-size: 14px; }
     .qa summary { font-size: 16px; padding-block: 14px; }
     .qa details p { font-size: 15px; }
     .foot { padding-top: 42px; }
     .foot-slogan { font-size: clamp(29px, 7vw, 52px); }
     .foot-cta, .foot-orgs, .foot-row { margin-top: 24px; }
-  }
-  @media (min-width: 580px) and (max-width: 899px) {
-    .sponsor-packages dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 </style>

@@ -6,6 +6,8 @@
 // here are just for quick feedback; the server is what actually protects the sheet.
 // Nothing about the team is kept in the browser after sending.
 
+import { event } from '../data/event';
+
 export const MAX_TEAM = 5;
 export const MIN_TEAM = 2;
 
@@ -36,6 +38,44 @@ export function startRegister(win: RegWindow) {
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   const devPreview = import.meta.env.DEV; // `npm run dev` has no server step; pretend it worked
 
+  const university = form.querySelector<HTMLInputElement>('input[name="university"]')!;
+  const city = form.querySelector<HTMLInputElement>('input[name="city"]')!;
+  let directory: Promise<Record<'university' | 'city', string[]> | null> | undefined;
+  const loadDirectory = () => directory ??= fetch('/registration-directory.json')
+    .then((response) => response.ok ? response.json() : null)
+    .catch(() => null);
+
+  for (const [key, input] of [['university', university], ['city', city]] as const) {
+    input.addEventListener('focus', loadDirectory, { once: true });
+    input.addEventListener('input', async () => {
+      const list = input.list;
+      if (!list) return;
+      const query = input.value.trim().toLowerCase();
+      if (query.length < 2) { list.replaceChildren(); return; }
+      const entries = (await loadDirectory())?.[key];
+      if (!entries || input.value.trim().toLowerCase() !== query) return;
+      const prefix: string[] = [];
+      const other: string[] = [];
+      for (const name of entries) {
+        const value = name.toLowerCase();
+        if (value.startsWith(query)) prefix.push(name);
+        else if (value.includes(query)) other.push(name);
+      }
+      list.replaceChildren(...[...prefix, ...other].slice(0, 10).map((name) => new Option(name, name)));
+    });
+  }
+
+  // Keep the other college's details if a team switches affiliations while filling the form.
+  let usingUaiDetails = false;
+  let otherCollege = { university: '', city: '' };
+  form.addEventListener('reset', () => {
+    usingUaiDetails = false;
+    otherCollege = { university: '', city: '' };
+    university.readOnly = false;
+    university.list?.replaceChildren();
+    city.list?.replaceChildren();
+  });
+
   // Show a field group only when its condition holds, and disable hidden inputs so they're
   // neither validated nor sent.
   //   data-when="name=value"   shown when that radio/select has that value
@@ -43,6 +83,19 @@ export function startRegister(win: RegWindow) {
   const sync = () => {
     const fd = new FormData(form);
     const size = Number(fd.get('teamSize') || 0);
+    const fromUai = fd.get('fromUai') === 'Yes';
+    if (fromUai !== usingUaiDetails) {
+      if (fromUai) {
+        otherCollege = { university: university.value, city: city.value };
+        university.value = event.university;
+        city.value = event.place;
+      } else {
+        university.value = otherCollege.university;
+        city.value = otherCollege.city;
+      }
+      university.readOnly = fromUai;
+      usingUaiDetails = fromUai;
+    }
     form.querySelectorAll<HTMLElement>('[data-when], [data-member]').forEach((el) => {
       let on = true;
       if (el.dataset.when) {
@@ -133,7 +186,7 @@ export function startRegister(win: RegWindow) {
       },
       people,
       heardFrom: val(fd, 'heardFrom'),
-      consent: { shareDetails: fd.get('consentShare') === 'on', adults: fd.get('consentAdults') === 'on' },
+      consent: { shareDetails: fd.get('consentShare') === 'on' },
     };
     const fromUai = payload.team.fromUai === 'Yes';
     const summary = (teamId: string): Entry => ({
@@ -141,7 +194,7 @@ export function startRegister(win: RegWindow) {
       teamName: payload.team.name,
       teamSize: String(size),
       track: payload.team.category,
-      university: fromUai ? 'Universal AI University' : payload.team.university,
+      university: fromUai ? event.university : payload.team.university,
       round1: fromUai ? 'On campus' : 'Online',
       leaderName: people[0].name,
       leaderEmail: people[0].email,

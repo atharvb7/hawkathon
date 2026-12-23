@@ -39,13 +39,7 @@ export const sponsorship = {
     { title: 'Meet student builders', text: 'Connect with teams for internships, hiring and mentorship.' },
     { title: 'Put your product to work', text: 'Give students tools or credits to build with during the hackathon.' },
   ],
-  packages: [
-    { name: 'Title', amount: '₹50,000' },
-    { name: 'Powered By', amount: '₹40,000' },
-    { name: 'Diamond', amount: '₹30,000' },
-    { name: 'Gold', amount: '₹20,000' },
-    { name: 'Silver', amount: '₹10,000' },
-  ],
+  packages: ['Title', 'Powered By', 'Diamond', 'Gold', 'Silver'],
 };
 
 // Privacy notice shown next to the form. Confirm these with the club before launch.

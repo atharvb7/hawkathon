@@ -17,7 +17,6 @@ export type Row = Record<(typeof COLUMNS)[number], string>;
 
 /** The only values accepted for the Excel "category" column: the theme names. */
 export const CATEGORIES = themes.map((t) => t.name);
-const UAI_NAME = 'Universal AI University';
 
 export type Person = { name: string; email: string; phone: string; course: string; year: string; diet: string };
 
@@ -28,7 +27,7 @@ export type Submission = {
   team?: { name?: unknown; size?: unknown; category?: unknown; fromUai?: unknown; university?: unknown; city?: unknown; food?: unknown };
   people?: unknown; // leader first, then each member
   heardFrom?: unknown;
-  consent?: { shareDetails?: unknown; adults?: unknown };
+  consent?: { shareDetails?: unknown };
 };
 
 export type Problem = { status: number; error: string; field?: string };
@@ -125,11 +124,13 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
   const themeName = clean(t.category).replace(/ India$/, ' Bharat');
   const category = oneOf(themeName, CATEGORIES, 'track', 'Please choose a theme.'); if (isProblem(category)) return category;
   const fromUai = oneOf(t.fromUai, ['Yes', 'No'], 'fromUai', 'Please say whether your team is from Universal AI University.'); if (isProblem(fromUai)) return fromUai;
-  let college = UAI_NAME;
-  if (fromUai === 'No') {
-    const uni = text(t.university, 'university', 'your college or university', 2, 120); if (isProblem(uni)) return uni;
+  const university = fromUai === 'Yes' ? event.university : text(t.university, 'university', 'your college or university', 2, 120);
+  if (isProblem(university)) return university;
+  let college = university;
+  // Older UAI form submissions had no city field. New forms always send it.
+  if (fromUai === 'No' || clean(t.city)) {
     const city = text(t.city, 'city', 'your city', 2, 60); if (isProblem(city)) return city;
-    college = `${uni}, ${city}`;
+    college = `${university}, ${city}`;
   }
   const food = oneOf(t.food, ['Yes', 'No'], 'food', 'Please say whether your team wants food.'); if (isProblem(food)) return food;
 
@@ -160,7 +161,6 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
 
   const c = (typeof s.consent === 'object' && s.consent) ? s.consent : {};
   if (c.shareDetails !== true) return { status: 400, field: 'consentShare', error: 'Please confirm every team member agreed to share their details.' };
-  if (c.adults !== true) return { status: 400, field: 'consentAdults', error: 'Please confirm every team member is 18 or older.' };
 
   // Everything checked. Build the row; every cell goes through safeCell.
   const teamId = makeTeamId();
@@ -183,7 +183,7 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
     leaderPhone: leader.phone,
     members: people.map(line).join('\n'),
     food: food === 'Yes' ? `Yes (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')})` : 'No',
-    consent: 'Yes: all members agreed to share details and are 18+',
+    consent: 'Yes: all members agreed to share their details',
     heardFrom: heard,
   };
   for (const k of COLUMNS) row[k] = safeCell(row[k]);

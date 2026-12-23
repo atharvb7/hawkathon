@@ -46,6 +46,7 @@ npm run build      # production build in dist/
 | --- | --- |
 | Dates, the three themes and their briefs, timeline, FAQ, privacy notice details | `src/data/event.ts` (the themes are the `themes` list) |
 | Logos of Universal AI University and AI Pulse | `public/logos/` |
+| College and city suggestions | `public/registration-directory.json` |
 | The page | `src/pages/index.astro` |
 | Form logic in the browser | `src/scripts/register.ts` |
 | Server step (Vercel function) | `api/register.ts` |
@@ -74,7 +75,9 @@ Do these in order. Use the university account for Microsoft steps.
 4. Select the header row, then **Insert > Table** and tick "My table has headers". In **Table Design**, rename the table to `Registrations`.
 5. Turn on **Wrap Text** for the `members` column so each person shows on their own line.
 
-What each column holds (`category` is the theme the team chose: Inclusive Bharat, Safe Bharat or Smarter Bharat): `members` lists the whole team, leader first, one line per person (name | email | phone | course, year | food). `food` gives meal counts, like `Yes (Veg 2, Jain 1)`. `consent` records that the leader confirmed all members agreed and are 18+. `submittedAt` is in IST, like `21 Dec 2026, 4:12 pm`.
+What each column holds (`category` is the theme the team chose: Inclusive Bharat, Safe Bharat or Smarter Bharat): `members` lists the whole team, leader first, one line per person (name | email | phone | course, year | food). `college` contains the college name and city. `food` gives meal counts, like `Yes (Veg 2, Jain 1)`. `consent` records the team's agreement to share its details. `submittedAt` is in IST, like `21 Dec 2026, 4:12 pm`.
+
+College and city suggestions use names from the [India Edu Cities Data project](https://github.com/io-PEAK/india-edu-cities-data). The list is served with the site under the included MIT license at `public/registration-directory-LICENSE.txt`. Applicants can enter names missing from the list.
 
 ### 2. Make the flow
 
@@ -144,4 +147,3 @@ What each column holds (`category` is the theme the team chose: Inclusive Bharat
 
 - **Duplicates:** the server blocks quick double submissions, but the same person could still end up in two teams. Before Round 1, use **Conditional Formatting > Highlight Duplicate Values** on `leaderEmail` and search `members` for repeated emails.
 - **Privacy:** the notice on the form says data is kept until two months after the finale (`privacy.keepUntil` in `src/data/event.ts`) and gives `aipulse@universalai.in` as the contact (`privacy.contact`). When that date comes, delete the Excel rows and the safety store (Vercel > Storage > the Upstash database > Delete), and remove the `ADMIN_PASSWORD`. Delete the sheet's rows when that time comes, and only share it with the organising team.
-- **Under 18:** the form requires the leader to confirm every member is 18 or older. If a younger student wants to join, get a parent's consent before registering them by hand.

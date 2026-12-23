@@ -18,7 +18,7 @@ function good(over: Record<string, unknown> = {}) {
     team: { name: 'Night Owls', size: '3', category: 'Inclusive Bharat', fromUai: 'No', university: 'Example Institute', city: 'Pune', food: 'Yes' },
     people: [person(1), person(2), person(3)],
     heardFrom: 'Instagram',
-    consent: { shareDetails: true, adults: true },
+    consent: { shareDetails: true },
     ...over,
   };
 }
@@ -64,6 +64,7 @@ test('a normal team registers and the flow gets a clean 14-column row', async ()
   assert.equal(row.teamId, out.teamId);                 // ID made on the server
   assert.equal(row.submittedAt, '25 Dec 2026, 10:00 am'); // time from the server clock
   assert.equal(row.college, 'Example Institute, Pune');
+  assert.equal(row.consent, 'Yes: all members agreed to share their details');
   assert.equal(row.category, 'Inclusive Bharat');
   assert.equal(row.food, 'Yes (Veg 3)');
   assert.equal(row.members.split('\n').length, 3);
@@ -164,8 +165,12 @@ test('field rules: sizes, allowed values, formats, duplicates, consent', () => {
   assert.equal(status(bad({ people: [person(1), person(2, { phone: '+91' + person(1).phone }), person(3)] })), 400);
   assert.equal(status(bad({ people: [person(1, { name: '12345' }), person(2), person(3)] })), 400);
   assert.equal(status(bad({ heardFrom: '=1+1' })), 400);
-  assert.equal(status(bad({ consent: { shareDetails: true, adults: false } })), 400);
-  assert.equal(status(bad({ consent: { shareDetails: 'true', adults: true } })), 400);
+  assert.equal(status(bad({ consent: { shareDetails: false } })), 400);
+  assert.equal(status(bad({ consent: { shareDetails: 'true' } })), 400);
+  assert.equal(status(bad({ team: { ...good().team, university: '' } })), 400);
+  assert.equal(status(bad({ team: { ...good().team, city: '' } })), 400);
+  const campus = bad({ team: { ...good().team, fromUai: 'Yes', city: 'Karjat' } });
+  assert.equal('row' in campus && campus.row.college, 'Universal AI University, Karjat');
   assert.equal(status(bad({ team: { ...good().team, extra: 'ignored' }, unknownField: 'x' })), 200); // extras are ignored, never stored
 });
 
