@@ -50,6 +50,15 @@ export const privacy = {
   keepUntil: 'two months after the grand finale, after which it is deleted',
 };
 
+export const roundOneRequirements = [
+  'Problem statement',
+  'Solution description',
+  'PPT or PDF deck',
+  'GitHub repository link',
+  'Demo video (2–3 minutes)',
+  'Live project link (optional, gives your team an advantage)',
+] as const;
+
 // Registrations are sent to /api/register (api/register.ts), a small server step on Vercel that
 // checks everything and then passes the row to the Power Automate flow. The flow's link is a
 // server-only secret (REGISTER_FLOW_URL) and never appears in the page. See README.md.
@@ -58,7 +67,7 @@ export const privacy = {
 export const format = [
   { title: 'Form a team', text: 'Two to five people, any year, any college. First-years are welcome. The team leader registers the whole team.' },
   { title: 'Pick a theme', text: 'Choose Inclusive Bharat, Safe Bharat or Smarter Bharat. Each theme has a full brief on this page.' },
-  { title: 'Round 1', text: `Free for every team. The top ${finale.teamsPerTheme} teams from each theme qualify for the Grand Finale.` },
+  { title: 'Round 1', text: `Free for every team. Prepare your submission for your chosen theme. The top ${finale.teamsPerTheme} teams from each theme qualify for the Grand Finale.`, submissionLink: true },
   { title: 'Grand Finale', text: `${finale.dates} ${event.year}. Finalists build and present at a 24-hour hackathon in Karjat. The participation fee is ${finale.fee} per qualifying team.` },
 ];
 
@@ -136,6 +145,7 @@ export type Stage = {
   text: string;
   now?: boolean;
   split?: { title: string; text: string }[];
+  submissionLink?: boolean;
   final?: boolean;
 };
 
@@ -146,7 +156,8 @@ export const timeline: Stage[] = [
   {
     when: 'Late January',
     title: 'Round 1',
-    text: 'Free for all teams.',
+    text: 'Free for all teams. Prepare your submission before the round opens.',
+    submissionLink: true,
     split: [
       { title: 'Online', text: 'Students from other colleges' },
       { title: 'On campus', text: 'Universal Ai University students' },
@@ -156,7 +167,7 @@ export const timeline: Stage[] = [
   { when: finale.dates, title: 'Grand Finale', text: `A 24-hour hackathon at ${event.address}. ${finale.fee} per qualifying team.`, final: true },
 ];
 
-export const faq: { q: string; a: string }[] = [
+export const faq: { q: string; a: string; list?: readonly string[]; id?: string }[] = [
   {
     q: "I'm in first year and I've barely coded. Can I take part?",
     a: 'Yes. Every theme is about a real problem around us, and a clear idea explained well counts as much as clever code. Teaming up with a senior helps.',
@@ -167,6 +178,7 @@ export const faq: { q: string; a: string }[] = [
   { q: 'When can we register?', a: `From ${registrationDates}. After that the form closes.` },
   { q: 'How do we choose a theme?', a: 'Open the briefs for Inclusive Bharat, Safe Bharat and Smarter Bharat, then choose your theme in the registration form.' },
   { q: 'What happens in Round 1?', a: `Round 1 is completely free. Teams present an idea for their chosen theme. The top ${finale.teamsPerTheme} teams from each theme advance to the Grand Finale. Registered teams receive instructions after registrations close.` },
+  { q: 'What do we submit for Round 1?', a: 'Prepare one submission per team for your chosen theme.', list: roundOneRequirements, id: 'round-1-submission' },
   { q: 'When is the Grand Finale, and what does it cost?', a: `Round 2 is a 24-hour hackathon on ${finale.dates} ${event.year} at ${event.address}. Each qualifying team pays a ${finale.fee} participation fee.` },
   { q: 'Is transport provided for the Grand Finale?', a: 'Yes. A shuttle bus will pick up finalists from Karjat railway station and drop them back there after the event.' },
   { q: 'Who do I contact with a question?', a: 'Email Ai Pulse at aipulse@universalai.in, or message @aipulseuai on Instagram.' },
@@ -175,5 +187,5 @@ export const faq: { q: string; a: string }[] = [
 ];
 
 export const years = ['1st year', '2nd year', '3rd year', '4th year', '5th year', 'Postgraduate'];
-export const diets = ['Veg', 'Non-veg', 'Jain'];
+export const diets = ['Veg', 'Jain'];
 export const heardFromOptions = ['Instagram', 'WhatsApp group', 'A friend', 'Poster on campus', 'AI Pulse newsletter', 'LinkedIn', 'Other'];

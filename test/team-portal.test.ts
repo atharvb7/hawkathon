@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Webhook } from 'standardwebhooks';
+import { handleTeamAuth } from '../api/team-auth.ts';
+import { handleTeam } from '../api/team.ts';
+import { handleTeamEmail } from '../api/send-team-code.ts';
+
+const origin = 'https://hawkathon.example';
+const leaderEmail = 'leader@example.com';
+const teamId = 'HK2-ABCD23';
+const secret = Buffer.alloc(32, 42).toString('base64');
+const env = {
+  TEAM_PORTAL_ORIGIN: origin, SUPABASE_URL: 'https://project.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test',
+  KV_REST_API_URL: 'https://redis.example', KV_REST_API_TOKEN: 'test',
+  SUPABASE_SEND_EMAIL_HOOK_SECRET: `v1,whsec_${secret}`,
+  BREVO_API_KEY: 'test', RESEND_API_KEY: 'test', OTP_FROM_EMAIL: 'codes@example.com',
+  ROUND_1_OPENS_AT: '2027-01-22T10:00:00+05:30', ROUND_1_CLOSES_AT: '2027-01-25T18:00:00+05:30',
+};
+
+function world({ brevoUsed = 0, brevoStatus = 201 }: { brevoUsed?: number; brevoStatus?: number } = {}) {
+  const sent: string[] = [];
+  const values = new Map<string, unknown>([
+    [`hk3:leader:${leaderEmail}`, teamId],
+    [`hk3:team:${teamId}`, JSON.stringify({
+      teamId, teamName: 'Night Owls', leaderEmail, category: 'Safe Bharat', teamSize: '3', round1: 'Online',
+    })],
+  ]);
+  const usage = { brevo: brevoUsed, resend: 0 };
+  const redis = ([op, key, value, ...rest]: string[]) => {
+    if (op === 'GET') return { result: values.get(key) ?? null };
+    if (op === 'SET') {
+      if (rest.includes('NX') && values.has(key)) return { result: null };
+      values.set(key, value);
+      return { result: 'OK' };
+    }
+    if (op === 'EVAL') {
+      const provider = rest[0].endsWith('brevo') ? 'brevo' : 'resend';
+      const limit = Number(rest[2]);
+      if (usage[provider] >= limit) return { result: 0 };
+      usage[provider]++;
+      return { result: 1 };
+    }
+    if (op === 'INCR') {
+      const count = Number(values.get(key) ?? 0) + 1;
+      values.set(key, count);
+      return { result: count };
+    }
+    if (op === 'EXPIRE') return { result: 1 };
+    throw new Error(`Unrecognised Redis operation: ${op}`);
+  };
+  const fetcher: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'redis.example') {
+      const payload = JSON.parse(String(init?.body));
+      return Response.json(url.pathname === '/multi-exec' ? payload.map(redis) : redis(payload));
+    }
+    if (url.hostname === 'project.supabase.co') {
+      const user = { id: 'leader', email: leaderEmail, email_confirmed_at: '2026-12-25T00:00:00Z' };
+      if (url.pathname.endsWith('/otp')) { sent.push('supabase'); return Response.json({}); }
+      if (url.pathname.endsWith('/verify')) {
+        return Response.json({ access_token: 'valid-token', refresh_token: 'refresh-token', expires_in: 3600, token_type: 'bearer', user });
+      }
+      if (url.pathname.endsWith('/user')) {
+        const token = new Headers(init?.headers).get('authorization');
+        return token === 'Bearer valid-token' ? Response.json(user) : Response.json({ msg: 'Invalid token' }, { status: 401 });
+      }
+    }
+    if (url.hostname === 'api.brevo.com' || url.hostname === 'api.resend.com') {
+      const provider = url.hostname === 'api.brevo.com' ? 'brevo' : 'resend';
+      sent.push(provider);
+      return Response.json({}, { status: provider === 'brevo' ? brevoStatus : 200 });
+    }
+    throw new Error(`Unexpected request to ${url.origin}`);
+  };
+  return { fetcher, sent };
+}
+
+function post(path: string, payload: object, cookie = '', requestOrigin = origin) {
+  return new Request(origin + path, {
+    method: 'POST', headers: { origin: requestOrigin, cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  });
+}
+
+test('registered leaders get a secure session, while unknown emails use the same request response', async () => {
+  const w = world();
+  for (const email of ['unknown@example.com', leaderEmail]) {
+    const output = await handleTeamAuth(post('/api/team-auth', { action: 'request', email, captchaToken: 'test' }), env, w.fetcher);
+    assert.deepEqual(await output.json(), { ok: true });
+  }
+  assert.deepEqual(w.sent, ['supabase']);
+  const response = await handleTeamAuth(post('/api/team-auth', { action: 'verify', email: leaderEmail, code: '123456' }), env, w.fetcher);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('set-cookie') ?? '', /__Host-hawkathon-team=valid-token; Path=\/; HttpOnly; Secure; SameSite=Strict/);
+});
+
+test('Round 1 enforces authentication and the deadline, and keeps one saved submission per team', async () => {
+  const w = world();
+  const cookie = '__Host-hawkathon-team=valid-token';
+  const payload = {
+    problem: 'Make services easier to reach.', solution: 'Build an accessible tool.', deck: 'https://example.com/deck.pdf',
+    repository: 'https://github.com/team/repo', video: 'https://example.com/demo', live: '',
+  };
+  const time = (date: string) => () => Date.parse(date);
+  const open = time(env.ROUND_1_OPENS_AT);
+  assert.equal((await handleTeam(post('/api/team', payload), env, w.fetcher, open)).status, 401);
+  assert.equal((await handleTeam(post('/api/team', payload, cookie, 'https://other.example'), env, w.fetcher, open)).status, 403);
+  assert.equal((await handleTeam(post('/api/team', payload, cookie), env, w.fetcher, time(env.ROUND_1_CLOSES_AT))).status, 403);
+  assert.equal((await handleTeam(post('/api/team', { ...payload, video: '' }, cookie), env, w.fetcher, open)).status, 400);
+  assert.equal((await handleTeam(post('/api/team', { ...payload, teamId: 'HK2-OTHER2' }, cookie), env, w.fetcher, open)).status, 200);
+  const response = await handleTeam(new Request(origin + '/api/team', { headers: { cookie } }), env, w.fetcher, open);
+  const result = await response.json();
+  assert.equal(result.team.id, teamId);
+  assert.equal(result.submission.repository, payload.repository);
+  assert.equal(result.submission.live, '');
+  assert.equal('leaderEmail' in result.team, false);
+});
+
+function mailEvent(id: string, signed = true) {
+  const date = new Date();
+  const body = JSON.stringify({
+    user: { email: leaderEmail },
+    email_data: { token: '123456', email_action_type: 'magiclink' },
+  });
+  return new Request(origin + '/api/send-team-code', {
+    method: 'POST', body, headers: {
+      'webhook-id': id,
+      'webhook-timestamp': String(Math.floor(date.getTime() / 1000)),
+      'webhook-signature': signed ? new Webhook(secret).sign(id, date, body) : 'invalid',
+    },
+  });
+}
+
+test('only signed webhooks send mail, with Resend taking over when Brevo reaches its reserved budget', async () => {
+  const normal = world();
+  assert.equal((await handleTeamEmail(mailEvent('msg_x', false), env, normal.fetcher)).status, 401);
+  assert.equal((await handleTeamEmail(mailEvent('msg_x'), env, normal.fetcher)).status, 200);
+  assert.equal((await handleTeamEmail(mailEvent('msg_x'), env, normal.fetcher)).status, 200);
+  assert.deepEqual(normal.sent, ['brevo']);
+
+  const full = world({ brevoUsed: 280 });
+  assert.equal((await handleTeamEmail(mailEvent('msg_y'), env, full.fetcher)).status, 200);
+  assert.deepEqual(full.sent, ['resend']);
+
+  const limited = world({ brevoStatus: 429 });
+  assert.equal((await handleTeamEmail(mailEvent('msg_z'), env, limited.fetcher)).status, 200);
+  assert.deepEqual(limited.sent, ['brevo', 'resend']);
+});

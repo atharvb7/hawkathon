@@ -7,6 +7,8 @@
 // Nothing about the team is kept in the browser after sending.
 
 import { event } from '../data/event';
+import { connectDirectory } from './registration-directory';
+import { previewNameAvailable, rememberPreviewTeam } from './team-preview';
 
 export const MAX_TEAM = 5;
 export const MIN_TEAM = 2;
@@ -40,30 +42,46 @@ export function startRegister(win: RegWindow) {
 
   const university = form.querySelector<HTMLInputElement>('input[name="university"]')!;
   const city = form.querySelector<HTMLInputElement>('input[name="city"]')!;
-  let directory: Promise<Record<'university' | 'city', string[]> | null> | undefined;
-  const loadDirectory = () => directory ??= fetch('/registration-directory.json')
-    .then((response) => response.ok ? response.json() : null)
-    .catch(() => null);
+  connectDirectory(university, document.getElementById('university-options')!, 'colleges');
+  connectDirectory(city, document.getElementById('city-options')!, 'cities');
 
-  for (const [key, input] of [['university', university], ['city', city]] as const) {
-    input.addEventListener('focus', loadDirectory, { once: true });
-    input.addEventListener('input', async () => {
-      const list = input.list;
-      if (!list) return;
-      const query = input.value.trim().toLowerCase();
-      if (query.length < 2) { list.replaceChildren(); return; }
-      const entries = (await loadDirectory())?.[key];
-      if (!entries || input.value.trim().toLowerCase() !== query) return;
-      const prefix: string[] = [];
-      const other: string[] = [];
-      for (const name of entries) {
-        const value = name.toLowerCase();
-        if (value.startsWith(query)) prefix.push(name);
-        else if (value.includes(query)) other.push(name);
+  const teamName = form.querySelector<HTMLInputElement>('input[name="teamName"]')!;
+  const nameStatus = form.querySelector<HTMLElement>('[data-name-status]')!;
+  let nameTimer: ReturnType<typeof setTimeout> | undefined;
+  let nameCheck: AbortController | undefined;
+  const showAvailability = (message = '', state = '') => {
+    nameStatus.textContent = message;
+    nameStatus.dataset.state = state;
+  };
+  const cancelCheck = () => {
+    clearTimeout(nameTimer);
+    nameCheck?.abort();
+    showAvailability();
+  };
+  teamName.addEventListener('input', () => {
+    cancelCheck();
+    const candidate = teamName.value.trim();
+    if (candidate.replace(/[^\p{L}\p{N}]+/gu, '').length < 2) return;
+    nameTimer = setTimeout(async () => {
+      const pending = new AbortController();
+      nameCheck = pending;
+      showAvailability('Checking team name…');
+      try {
+        let available = devPreview && previewNameAvailable(candidate);
+        if (!devPreview) {
+          const response = await fetch(`/api/team-name?${new URLSearchParams({ name: candidate })}`, { signal: pending.signal });
+          if (!response.ok) throw new Error('Name check unavailable');
+          const result = await response.json() as { available: boolean };
+          if (typeof result.available !== 'boolean') throw new Error('Name check unavailable');
+          available = result.available;
+        }
+        if (!pending.signal.aborted) showAvailability(available ? 'Team name available' : 'That team name is taken',
+          available ? 'available' : 'taken');
+      } catch {
+        if (!pending.signal.aborted) showAvailability('We’ll check availability when you register.');
       }
-      list.replaceChildren(...[...prefix, ...other].slice(0, 10).map((name) => new Option(name, name)));
-    });
-  }
+    }, 400);
+  });
 
   // Keep the other college's details if a team switches affiliations while filling the form.
   let usingUaiDetails = false;
@@ -72,8 +90,7 @@ export function startRegister(win: RegWindow) {
     usingUaiDetails = false;
     otherCollege = { university: '', city: '' };
     university.readOnly = false;
-    university.list?.replaceChildren();
-    city.list?.replaceChildren();
+    cancelCheck();
   });
 
   // Show a field group only when its condition holds, and disable hidden inputs so they're
@@ -147,6 +164,7 @@ export function startRegister(win: RegWindow) {
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
+    cancelCheck();
     say('', 'info');
     clearFieldErrors();
 
@@ -202,7 +220,9 @@ export function startRegister(win: RegWindow) {
 
     if (devPreview) {
       console.info('[hawkathon] dev preview: nothing was sent.');
-      done(summary('HK2-DEVDEV'));
+      const entry = summary(`HK2-DEMO-${crypto.randomUUID().slice(0, 4).toUpperCase()}`);
+      rememberPreviewTeam(entry);
+      done(entry);
       return;
     }
 

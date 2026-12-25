@@ -108,10 +108,23 @@ export class Store {
     await this.cmd(['DEL', K.leader(email)]);
   }
 
+  /** A reserved email alone is insufficient because a registration may still be saving. */
+  async findTeamForLeader(email: string): Promise<Row | null> {
+    const teamId = await this.cmd(['GET', K.leader(email)]);
+    if (typeof teamId !== 'string') return null;
+    const row = await this.cmd(['GET', K.team(teamId)]);
+    return typeof row === 'string' ? JSON.parse(row) as Row : null;
+  }
+
   /** Reserves a team name (see teamKey). False if another team already has it. Atomic, so two
    *  teams submitting the same name at the same instant can't both get it. */
   async claimTeamName(key: string, teamId: string): Promise<boolean> {
     return (await this.cmd(['SET', K.teamName(key), teamId, 'NX'])) === 'OK';
+  }
+
+  async teamNameTaken(key: string): Promise<boolean> {
+    await this.backfillTeamNames();
+    return typeof await this.cmd(['GET', K.teamName(key)]) === 'string';
   }
   /** Gives a name back, but only if it is still held by this team (never another team's). */
   async releaseTeamName(key: string, teamId: string): Promise<void> {

@@ -4,6 +4,7 @@ import { event, format, themes, roles, timeline, faq, sponsorship, years, diets,
 
 // Cloudflare Turnstile (the human check). Public site key; the secret key lives only on the server.
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
+const showTeamPortal = import.meta.env.DEV || import.meta.env.PUBLIC_TEAM_PORTAL_ENABLED === 'true';
 
 const title = `Hawkathon ${event.edition} | ${event.university}`;
 const canonical = new URL('/', Astro.site);
@@ -112,6 +113,7 @@ const icons: Record<string, string> = {
                 <span class="mono">Step 0{i + 1}</span>
                 <h3>{f.title}</h3>
                 <p>{f.text}</p>
+                {f.submissionLink && <a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a>}
               </li>
             ))}
           </ol>
@@ -207,6 +209,7 @@ const icons: Record<string, string> = {
                 <p class="mono when">{s.when}</p>
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>
+                {s.submissionLink && <a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a>}
                 {s.split && (
                   <div class="split">{s.split.map((b) => (<div><b>{b.title}</b><span>{b.text}</span></div>))}</div>
                 )}
@@ -223,10 +226,11 @@ const icons: Record<string, string> = {
             <p class="mono">Registration</p>
             <h2 id="reg-title" class="h2">Register your team.</h2>
             <p class="lede">The team leader registers the whole team, once. Sign up from {event.registrationDates}. Round 1 is free.</p>
+            {showTeamPortal && <p>Already registered? <a class="round-requirements" href="/my-team/">Open My Team</a>.</p>}
             <ol class="after">
               <li>Pick a team leader. Only they fill in this form, for the whole team.</li>
               <li>Keep everyone's name, email, WhatsApp number, course and year handy.</li>
-              <li>You get a team ID and a card to share. The Round 1 date and instructions come by email and WhatsApp.</li>
+              <li>You get a team ID and a card to share. Check what to prepare in the <a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a>.</li>
             </ol>
           </div>
 
@@ -235,7 +239,12 @@ const icons: Record<string, string> = {
               <fieldset>
                 <legend>Your team</legend>
                 <div class="two">
-                  <label class="field"><span>Team name <em>(must be unique)</em></span><input name="teamName" required maxlength="40" aria-describedby="teamName-error" /><span class="field-error" id="teamName-error" data-error-for="teamName" role="alert" hidden></span></label>
+                  <label class="field">
+                    <span>Team name <em>(must be unique)</em></span>
+                    <input name="teamName" required maxlength="40" aria-describedby="teamName-status teamName-error" />
+                    <span class="name-status" id="teamName-status" data-name-status role="status"></span>
+                    <span class="field-error" id="teamName-error" data-error-for="teamName" role="alert" hidden></span>
+                  </label>
                   <label class="field"><span>Team size</span>
                     <select name="teamSize" required>
                       <option value="" selected disabled>Choose</option>
@@ -259,21 +268,26 @@ const icons: Record<string, string> = {
                 </div>
                 <p class="reveal note" data-when="fromUai=Yes" hidden>Your team does Round 1 offline, on campus.</p>
                 <p class="reveal note" data-when="fromUai=No" hidden>Your team does Round 1 online.</p>
+                <a class="round-requirements" href="#round-1-submission">What to submit for Round 1</a>
                 <p class="directory-hint" id="directory-hint">Start typing for suggestions. <strong>Not in the list?</strong> Enter your college or city manually.</p>
                 <div class="two">
-                  <label class="field">
-                    <span>College or university</span>
-                    <input name="university" required minlength="2" maxlength="120" autocomplete="off" list="university-options" aria-describedby="directory-hint university-error" />
-                    <span class="field-error" id="university-error" data-error-for="university" role="alert" hidden></span>
-                  </label>
-                  <label class="field">
-                    <span>City</span>
-                    <input name="city" required minlength="2" maxlength="60" autocomplete="off" list="city-options" aria-describedby="directory-hint city-error" />
-                    <span class="field-error" id="city-error" data-error-for="city" role="alert" hidden></span>
-                  </label>
+                  <div class="directory-field">
+                    <label class="field">
+                      <span>College or university</span>
+                      <input name="university" required minlength="2" maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="university-options" aria-describedby="directory-hint university-error" />
+                      <span class="field-error" id="university-error" data-error-for="university" role="alert" hidden></span>
+                    </label>
+                    <div class="directory-options" id="university-options" role="listbox" aria-label="College suggestions" hidden></div>
+                  </div>
+                  <div class="directory-field">
+                    <label class="field">
+                      <span>City</span>
+                      <input name="city" required minlength="2" maxlength="60" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="city-options" aria-describedby="directory-hint city-error" />
+                      <span class="field-error" id="city-error" data-error-for="city" role="alert" hidden></span>
+                    </label>
+                    <div class="directory-options" id="city-options" role="listbox" aria-label="City suggestions" hidden></div>
+                  </div>
                 </div>
-                <datalist id="university-options"></datalist>
-                <datalist id="city-options"></datalist>
               </fieldset>
 
               <fieldset>
@@ -336,9 +350,10 @@ const icons: Record<string, string> = {
                     {heardFromOptions.map((h) => <option value={h}>{h.replace('AI Pulse', event.host)}</option>)}
                   </select>
                 </label>
-                <div class="privacy">
+                <div class="privacy" id="registration-privacy">
                   <p class="mono">How we use your details</p>
                   <p>Ai Pulse collects the names, emails, WhatsApp numbers, course, year, college, city and food preferences in this form only to run Hawkathon {event.edition}: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal Ai University Microsoft 365 account, with a backup copy in a secure database, and only the organisers can open either. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
+                  {showTeamPortal && <p>My Team uses Supabase to sign in and Brevo or Resend to deliver codes to the team leader’s email. Round 1 submissions are saved in the event database and made available to the organisers for judging.</p>}
                 </div>
                 <label class="check">
                   <input type="checkbox" name="consentShare" required />
@@ -357,11 +372,11 @@ const icons: Record<string, string> = {
               <h3 data-done-title>Your team is registered.</h3>
               <p class="done-text" data-done-text></p>
               <canvas class="card" data-card aria-label="Your team’s Hawkathon registration card"></canvas>
+              <p><a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a>{showTeamPortal && <> · <a class="round-requirements" href="/my-team/">Open My Team</a></>}</p>
               <div class="done-cta">
                 <button class="btn" type="button" data-share>Share our card</button>
                 <button class="btn ghost" type="button" data-save>Save image</button>
               </div>
-              <button class="again" type="button" data-again>Register another team</button>
             </div>
           </div>
         </div>
@@ -401,7 +416,13 @@ const icons: Record<string, string> = {
             <h2 id="faq-title" class="h2">Questions, answered.</h2>
           </div>
           <div class="qa">
-            {faq.map((f) => (<details><summary>{f.q}</summary><p>{f.a}</p></details>))}
+            {faq.map((f) => (
+              <details id={f.id}>
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+                {f.list && <ul>{f.list.map((item) => <li>{item}</li>)}</ul>}
+              </details>
+            ))}
           </div>
         </div>
       </section>
@@ -441,6 +462,15 @@ const icons: Record<string, string> = {
       import { event } from '../data/event';
 
       startRegister(event.registration);
+      // Links to the checklist open its FAQ disclosure on arrival.
+      const openChecklist = () => {
+        if (location.hash === '#round-1-submission') {
+          const checklist = document.querySelector<HTMLDetailsElement>('#round-1-submission');
+          if (checklist) checklist.open = true;
+        }
+      };
+      addEventListener('hashchange', openChecklist);
+      openChecklist();
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       // Countdown in the hero: to registrations opening, then to them closing.
@@ -528,15 +558,6 @@ const icons: Record<string, string> = {
         open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
       });
 
-      done.querySelector('[data-again]')!.addEventListener('click', () => {
-        form.reset();
-        form.classList.remove('tried');
-        form.dispatchEvent(new Event('change'));
-        done.hidden = true;
-        form.hidden = false;
-        form.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-        (form.elements.namedItem('teamName') as HTMLInputElement).focus({ preventScroll: true });
-      });
     </script>
   </body>
 </html>
@@ -656,6 +677,8 @@ const icons: Record<string, string> = {
   .steps li .mono { color: var(--blue); }
   .steps h3 { font-size: 22px; font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; }
   .steps p { color: var(--muted); }
+  .round-requirements { font-weight: 700; text-underline-offset: .2em; }
+  .timeline .round-requirements { color: #fff; }
   @media (min-width: 760px) { .steps { grid-template-columns: repeat(2, 1fr); } }
   @media (min-width: 1100px) {
     .steps { grid-template-columns: repeat(4, 1fr); gap: 16px; }
@@ -840,6 +863,22 @@ const icons: Record<string, string> = {
   .note { font-weight: 600; font-size: 15px; color: var(--lime-ink); }
   .sub { font-weight: 600; font-size: 15px; color: var(--ink-2); }
   .directory-hint { color: var(--muted); font-size: 14px; }
+  .directory-field { position: relative; min-width: 0; }
+  .directory-options {
+    position: absolute; z-index: 5; top: calc(100% + 5px); inset-inline: 0;
+    max-height: 230px; overflow: auto; overscroll-behavior: contain; padding: 4px;
+    border: 1px solid var(--line-2); border-radius: 12px; background: var(--paper);
+    box-shadow: 0 12px 24px rgba(11, 18, 51, .16);
+  }
+  .directory-options :global([role="option"]) {
+    padding: 8px 10px; border-radius: 8px; color: var(--ink); font-size: 14px;
+    line-height: 1.4; cursor: pointer; overflow-wrap: anywhere;
+  }
+  .directory-options :global([role="option"]:hover),
+  .directory-options :global([aria-selected="true"]) { background: #eaf0ff; }
+  .field > .name-status:empty { display: none; }
+  .field > .name-status[data-state="available"] { color: #287144; }
+  .field > .name-status[data-state="taken"] { color: #ae263a; }
   .check { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: start; font-size: 15px; color: var(--ink-2); cursor: pointer; }
   .check input { width: 22px; height: 22px; min-height: 0; padding: 0; margin: 1px 0 0; border-radius: 6px; border: 1.5px solid var(--line-2); background: #fff; display: grid; place-items: center; }
   .check input:checked { background: var(--blue); border-color: var(--blue); }
@@ -861,7 +900,6 @@ const icons: Record<string, string> = {
   .done-text { color: var(--muted); }
   .card { width: 100%; max-width: 340px; aspect-ratio: 9 / 16; height: auto; justify-self: center; margin: 10px 0; border-radius: 20px; box-shadow: var(--shadow); background: var(--bg); }
   .done-cta { display: grid; gap: 10px; }
-  .again { justify-self: center; background: none; border: 0; color: var(--ink-2); font: 600 15px var(--f-sans); text-decoration: underline; text-underline-offset: 4px; padding: 10px; cursor: pointer; }
 
   /* SPONSORSHIP */
   .sponsorship { background: #eaf0f8; }
@@ -899,6 +937,8 @@ const icons: Record<string, string> = {
   .qa summary::after { content: ""; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--bg) center / 12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1v10M1 6h10' stroke='%231E3DDB' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); transition: transform .3s var(--ease-out); }
   .qa details[open] summary::after { transform: rotate(45deg); }
   .qa details p { padding: 0 0 22px; color: var(--muted); max-width: 62ch; }
+  .qa details ul { margin: -10px 0 22px; padding-left: 1.3em; color: var(--muted); }
+  #round-1-submission { scroll-margin-top: calc(120px + env(safe-area-inset-top, 0px)); }
 
   /* FOOTER */
   .foot { background: #dce5f3; color: var(--ink); padding: clamp(56px, 8vw, 100px) 0 max(28px, env(safe-area-inset-bottom, 0px)); }

@@ -6,9 +6,25 @@ import assert from 'node:assert/strict';
 import { handle, type Deps } from '../api/register.ts';
 import { handleExport } from '../api/export.ts';
 import { handleDeliver } from '../api/deliver.ts';
+import { handleTeamName } from '../api/team-name.ts';
 import { Store } from '../src/lib/store.ts';
 
 import { OPEN, REDIS, FLOW, ADMIN, FakeRedis, FakeFlow, world, team, post, basic } from './fakes.ts';
+
+test('team name checks use the same normalisation and historical registrations as signup', async () => {
+  const w = world();
+  const store = Store.from(w.env, w.f)!;
+  await store.save('HK2-OLD1', { teamName: 'Early Birds' } as never);
+  const check = (name: string) => handleTeamName(
+    new Request(`https://hawkathon.example/api/team-name?${new URLSearchParams({ name })}`),
+    w.env, w.f,
+  );
+  assert.deepEqual(await (await check('early-birds')).json(), { available: false });
+  assert.deepEqual(await (await check('Evening Birds')).json(), { available: true });
+  assert.equal((await check('!!!')).status, 400);
+  w.redis.down = true;
+  assert.equal((await check('Evening Birds')).status, 503);
+});
 
 test('LOAD: 150 teams submit at the same moment, Power Automate is slow and flaky, nothing is lost', async () => {
   const w = world();

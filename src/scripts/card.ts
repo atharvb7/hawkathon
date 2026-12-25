@@ -1,124 +1,160 @@
-// After registering, the team gets a registration card sized for Instagram stories (1080 x 1920),
-// in the site's "Soar" style: cool paper, UAI blue, HawkAI, flight paths, and their details.
+// Renders the downloadable 1080 × 1920 registration card.
 import type { Entry } from './register';
 
-const C = {
-  bg: '#F4F6FB', paper: '#FFFFFF', ink: '#0B1233', ink2: '#3A4270', muted: '#5B6488',
-  blue: '#1E3DDB', blue3: '#0C1A6B', lime: '#86C232', limeInk: '#4C7A12', line: 'rgba(11,18,51,.12)',
-};
 const SANS = 'Archivo, system-ui, sans-serif';
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
-
-const THEME_COLOUR: Record<string, string> = {
-  'Inclusive Bharat': C.blue,
-  'Safe Bharat': C.limeInk,
-  'Smarter Bharat': C.blue3,
+const INK = '#111836';
+const MUTED = '#50597a';
+const LIME = '#c4f16b';
+const THEMES: Record<string, { ink: string; background: string }> = {
+  'Inclusive Bharat': { ink: '#253abc', background: '#e4eaff' },
+  'Safe Bharat': { ink: '#345626', background: '#e7f2d9' },
+  'Smarter Bharat': { ink: '#8b461b', background: '#f8eadb' },
 };
 
-function loadImage(src: string) {
-  return new Promise<HTMLImageElement>((res, rej) => {
-    const i = new Image();
-    i.onload = () => res(i);
-    i.onerror = rej;
-    i.src = src;
+async function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
   });
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-/** Sets a heavy, wide Archivo font and shrinks it until the text fits maxW. */
-function fit(ctx: CanvasRenderingContext2D, text: string, size: number, maxW: number, weight = 900) {
-  let s = size;
-  const set = () => { ctx.font = `${weight} ${s}px ${SANS}`; (ctx as any).fontStretch = 'ultra-expanded'; };
-  set();
-  while (ctx.measureText(text).width > maxW && s > 36) { s -= 4; set(); }
-  return s;
-}
-
-export async function drawCard(canvas: HTMLCanvasElement, e: Entry) {
-  const W = 1080, H = 1920, P = 80;
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
-  await document.fonts.ready;
-
-  // Paper and flight paths
-  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = 'rgba(30,61,219,.22)';
-  ctx.setLineDash([4, 18]);
-  ctx.beginPath(); ctx.moveTo(-40, 1240); ctx.bezierCurveTo(300, 1180, 520, 880, 760, 820); ctx.bezierCurveTo(940, 770, 1040, 560, 1140, 380); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.strokeStyle = 'rgba(134,194,50,.55)';
-  ctx.beginPath(); ctx.moveTo(-40, 1340); ctx.bezierCurveTo(360, 1300, 600, 1000, 820, 940); ctx.bezierCurveTo(980, 900, 1060, 720, 1140, 560); ctx.stroke();
-
-  // Header
-  ctx.fillStyle = C.lime; ctx.beginPath(); ctx.arc(P + 12, P + 26, 12, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = C.ink; ctx.font = `900 44px ${SANS}`; (ctx as any).fontStretch = 'ultra-expanded';
-  ctx.fillText('Hawkathon', P + 40, P + 42);
-  ctx.fillStyle = C.muted; ctx.font = `500 26px ${MONO}`; (ctx as any).fontStretch = 'normal';
-  const ed = 'UAI · 2.0';
-  ctx.fillText(ed, W - P - ctx.measureText(ed).width, P + 38);
-
-  // HawkAI photo card
-  const pw = 500, ph = Math.round(pw * 394 / 207), px = (W - pw) / 2, py = 190;
-  ctx.save();
-  ctx.shadowColor = 'rgba(30,61,219,.22)'; ctx.shadowBlur = 80; ctx.shadowOffsetY = 30;
-  roundRect(ctx, px, py, pw, ph, 44); ctx.fillStyle = C.paper; ctx.fill();
-  ctx.restore();
-  ctx.save();
-  roundRect(ctx, px, py, pw, ph, 44); ctx.clip();
-  try { const img = await loadImage('/hawkai.webp').catch(() => loadImage('/hawkai.png')); ctx.drawImage(img, px, py, pw, ph); } catch {}
-  ctx.restore();
-
-  // Theme chip over the photo
-  const track = e.track;
-  ctx.font = `800 34px ${SANS}`; (ctx as any).fontStretch = 'normal';
-  const cw = Math.max(ctx.measureText(track).width, 150) + 56;
-  const cx = px - 60, cy = py + 160;
-  ctx.save();
-  ctx.shadowColor = 'rgba(11,18,51,.16)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
-  roundRect(ctx, cx, cy, cw, 112, 26); ctx.fillStyle = C.paper; ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = C.muted; ctx.font = `500 22px ${MONO}`; ctx.fillText('THEME', cx + 28, cy + 42);
-  ctx.fillStyle = THEME_COLOUR[e.track] ?? C.blue; ctx.font = `800 34px ${SANS}`;
-  ctx.fillText(track, cx + 28, cy + 86);
-
-  // Name and details on a white panel
-  const by = py + ph + 70;
-  roundRect(ctx, P - 20, by, W - 2 * (P - 20), H - by - P + 20, 44);
-  ctx.fillStyle = C.paper; ctx.fill();
-  ctx.fillStyle = C.blue; ctx.font = `500 26px ${MONO}`; ctx.fillText('TEAM REGISTERED', P + 30, by + 74);
-  const team = e.teamName.trim();
-  const size = fit(ctx, team, 96, W - 2 * P - 60);
-  ctx.fillStyle = C.ink;
-  ctx.fillText(team, P + 30, by + 74 + size + 6);
-
-  const rows: [string, string][] = [
-    ['LEADER', e.leaderName],
-    ['MEMBERS', `${e.teamSize} people`],
-    ['FROM', e.university],
-    ['ROUND 1', e.round1 === 'Online' ? 'Online' : 'On campus at UAI'],
-  ];
-  let y = by + 74 + size + 90;
-  (ctx as any).fontStretch = 'normal';
-  for (const [k, v] of rows) {
-    ctx.fillStyle = C.muted; ctx.font = `500 24px ${MONO}`; ctx.fillText(k, P + 30, y);
-    ctx.fillStyle = C.ink2; ctx.font = `700 36px ${SANS}`; ctx.fillText(v, P + 250, y + 2, W - 2 * P - 280);
-    y += 60;
+function wrappedText(ctx: CanvasRenderingContext2D, value: string, maxWidth: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of value.split(/\s+/).filter(Boolean)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(candidate).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
   }
+  if (line) lines.push(line);
+  return lines;
+}
 
-  // Footer: slogan and ID
-  ctx.fillStyle = C.blue; ctx.font = `800 34px ${SANS}`;
-  ctx.fillText('Soar high. Soar far.', P + 30, H - P - 52);
-  ctx.fillStyle = C.muted; ctx.font = `500 24px ${MONO}`;
-  ctx.fillText(e.teamId, W - P - 30 - ctx.measureText(e.teamId).width, H - P - 54);
+export async function drawCard(canvas: HTMLCanvasElement, entry: Entry) {
+  const width = 1080, height = 1920, edge = 70;
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const [, mascot] = await Promise.all([document.fonts.ready, loadImage('/hawkai-cutout.webp')]);
+
+  const box = (x: number, y: number, w: number, h: number, radius: number, color: string) => {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, radius);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  const rule = (x: number, y: number, w: number, color = '#dbe2f1') => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, 2);
+  };
+  const text = (value: string, x: number, y: number, style: string, color: string, maxWidth?: number) => {
+    ctx.font = style;
+    ctx.fillStyle = color;
+    if (maxWidth) ctx.fillText(value, x, y, maxWidth);
+    else ctx.fillText(value, x, y);
+  };
+  const label = (value: string, x: number, y: number, color = MUTED) =>
+    text(value, x, y, `500 25px ${MONO}`, color);
+
+  ctx.fillStyle = '#edf1fb';
+  ctx.fillRect(0, 0, width, height);
+  const banner = ctx.createLinearGradient(10, 0, 1080, 890);
+  banner.addColorStop(0, '#111938');
+  banner.addColorStop(.58, '#243987');
+  banner.addColorStop(1, '#3854c1');
+  ctx.fillStyle = banner;
+  ctx.fillRect(0, 0, width, 829);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, width, 829);
+  ctx.clip();
+  ctx.lineWidth = 2;
+  for (const radius of [295, 365, 430]) {
+    ctx.beginPath();
+    ctx.ellipse(836, 465, radius, radius * .91, -0.21, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(214,231,255,.24)';
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(558, 751);
+  ctx.bezierCurveTo(732, 697, 962, 520, 1090, 393);
+  ctx.strokeStyle = 'rgba(196,241,107,.65)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  const glow = ctx.createRadialGradient(815, 464, 90, 815, 464, 410);
+  glow.addColorStop(0, 'rgba(159,201,255,.28)');
+  glow.addColorStop(1, 'rgba(159,201,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(430, 50, 650, 779);
+  if (mascot) {
+    const mascotHeight = 615;
+    const mascotWidth = mascotHeight * mascot.naturalWidth / mascot.naturalHeight;
+    ctx.shadowColor = 'rgba(8,14,49,.35)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 16;
+    ctx.drawImage(mascot, 633, 173, mascotWidth, mascotHeight);
+  }
+  ctx.restore();
+
+  text('Hawkathon', edge, 130, `900 72px ${SANS}`, '#fff', 370);
+  box(464, 77, 90, 55, 27, LIME);
+  text('2.0', 483, 115, `800 31px ${SANS}`, INK);
+  rule(edge, 169, 486, 'rgba(239,243,255,.22)');
+  box(edge, 228, 430, 58, 29, 'rgba(239,243,255,.14)');
+  ctx.beginPath();
+  ctx.arc(edge + 32, 257, 9, 0, Math.PI * 2);
+  ctx.fillStyle = LIME;
+  ctx.fill();
+  label('REGISTRATION CONFIRMED', edge + 55, 266, '#fff');
+  text('Reimagine', edge, 449, `850 96px ${SANS}`, '#fff', 533);
+  text('Bharat', edge, 570, `900 135px ${SANS}`, LIME, 533);
+  rule(edge, 626, 85, '#ffac67');
+  rule(edge + 85, 626, 85, '#fff');
+  rule(edge + 170, 626, 85, LIME);
+
+  const theme = THEMES[entry.track] ?? THEMES['Inclusive Bharat'];
+  box(edge, 858, width - 2 * edge, 140, 30, theme.background);
+  box(edge + 23, 881, 6, 94, 3, theme.ink);
+  label('SELECTED THEME', edge + 58, 910, theme.ink);
+  text(entry.track, edge + 58, 970, `850 59px ${SANS}`, theme.ink, 815);
+
+  box(edge, 1024, width - 2 * edge, 678, 32, '#fff');
+  const left = edge + 48;
+  const contentWidth = width - 2 * left;
+  label('TEAM NAME', left, 1107);
+  let nameSize = 85;
+  let nameLines: string[] = [];
+  while (nameSize >= 55) {
+    ctx.font = `900 ${nameSize}px ${SANS}`;
+    nameLines = wrappedText(ctx, entry.teamName, contentWidth);
+    if (nameLines.length <= 2) break;
+    nameSize -= 5;
+  }
+  if (nameLines.length > 2) nameLines = [entry.teamName];
+  nameLines.forEach((line, i) => text(line, left, 1190 + i * 78, `900 ${nameSize}px ${SANS}`, INK, contentWidth));
+  rule(left, 1303, contentWidth);
+  label('TEAM LEADER', left, 1371);
+  text(entry.leaderName, left, 1427, `750 42px ${SANS}`, INK, 520);
+  label('TEAM SIZE', left + 612, 1371);
+  text(`${entry.teamSize} members`, left + 612, 1427, `750 42px ${SANS}`, INK, 230);
+  label('COLLEGE / UNIVERSITY', left, 1505);
+  ctx.font = `750 38px ${SANS}`;
+  const collegeLines = wrappedText(ctx, entry.university, contentWidth);
+  const college = collegeLines.length > 3 ? [...collegeLines.slice(0, 2), collegeLines.slice(2).join(' ')] : collegeLines;
+  college.forEach((line, i) => text(line, left, 1556 + i * 49, `750 38px ${SANS}`, INK, contentWidth));
+
+  rule(edge, 1748, width - 2 * edge);
+  label('TEAM ID', edge, 1805);
+  text(entry.teamId, edge, 1865, `800 48px ${SANS}`, INK, 420);
+  label('ROUND 1', 636, 1805);
+  text(entry.round1 === 'Online' ? 'Online' : 'On campus at UAI', 636, 1865, `800 44px ${SANS}`, INK, 374);
 }

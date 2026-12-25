@@ -46,7 +46,7 @@ npm run build      # production build in dist/
 | --- | --- |
 | Dates, the three themes and their briefs, timeline, FAQ, privacy notice details | `src/data/event.ts` (the themes are the `themes` list) |
 | Logos of Universal AI University and AI Pulse | `public/logos/` |
-| College and city suggestions | `public/registration-directory.json` |
+| College and city suggestions | `public/directory/` |
 | The page | `src/pages/index.astro` |
 | Form logic in the browser | `src/scripts/register.ts` |
 | Server step (Vercel function) | `api/register.ts` |
@@ -77,7 +77,7 @@ Do these in order. Use the university account for Microsoft steps.
 
 What each column holds (`category` is the theme the team chose: Inclusive Bharat, Safe Bharat or Smarter Bharat): `members` lists the whole team, leader first, one line per person (name | email | phone | course, year | food). `college` contains the college name and city. `food` gives meal counts, like `Yes (Veg 2, Jain 1)`. `consent` records the team's agreement to share its details. `submittedAt` is in IST, like `21 Dec 2026, 4:12 pm`.
 
-College and city suggestions use names from the [India Edu Cities Data project](https://github.com/io-PEAK/india-edu-cities-data). The list is served with the site under the included MIT license at `public/registration-directory-LICENSE.txt`. Applicants can enter names missing from the list.
+College and city suggestions use an AISHE institutional directory snapshot, the GeoNames India gazetteer, and the original curated suggestions. The college list loads on demand and each city lookup downloads only its first-letter file. Applicants can enter names missing from the list. Source details and licenses are in `public/directory/SOURCES.txt`.
 
 ### 2. Make the flow
 
@@ -138,6 +138,18 @@ College and city suggestions use names from the [India Edu Cities Data project](
    - Register a test team (on or after 25 December, or temporarily change `registration.opens`), check the row appears in the sheet, then delete the test row.
    - Open `https://<your site>/api/export`, enter any username and the `ADMIN_PASSWORD`: a spreadsheet of all registrations downloads.
 5. Set `site` in `astro.config.mjs` to the real address, and use the same address for the hackathon's `rsvp` in the AI Pulse website (`website/src/content/events/2027-02-hackathon.md`).
+
+## Enable My Team and Round 1
+
+My Team uses the team leader’s registration email and the existing Upstash registrations. Verify that a registration appears in the organiser export before enabling sign-in. Rows stored only in Excel need to be reconciled with the registration store before those teams can sign in.
+
+In `npm run dev`, register a test team and open My Team from the same tab. The local demo code is `123456`. The preview stores test teams and submissions in that tab and sends no emails.
+
+1. Create a dedicated Supabase project for Hawkathon. Enable email sign-in, email confirmation, and the Turnstile CAPTCHA provider using the existing site’s matching keys. Set the email OTP expiry to 10 minutes and review the project’s authentication rate limits for launch traffic. [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Supabase CAPTCHA](https://supabase.com/docs/guides/auth/auth-captcha)
+2. Verify an approved sending domain with Brevo and Resend. Set both provider API keys and the same verified sender address as `OTP_FROM_EMAIL` in Vercel. The send hook reserves up to 280 Brevo attempts and 100 Resend attempts in any rolling 24 hours. These budgets assume the provider accounts have capacity for this site.
+3. In Vercel, set `TEAM_PORTAL_ORIGIN` to the exact HTTPS origin, without a trailing slash, and set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SEND_EMAIL_HOOK_SECRET`. In Supabase, enable the HTTP Send Email Hook with the same secret and the production URL ending in `/api/send-team-code`. The hook verifies each request and delivers signup and sign-in codes to registered leaders. [Supabase Send Email Hook](https://supabase.com/docs/guides/auth/auth-hooks/send-email-hook)
+4. Test sign-in and access with two organiser test teams. Verify delivery through each provider, that one team cannot see another team’s details, and that a submission survives signing out and back in. Set `PUBLIC_TEAM_PORTAL_ENABLED=true` and redeploy when the portal is ready for teams.
+5. Set `ROUND_1_OPENS_AT` and `ROUND_1_CLOSES_AT` to the agreed timestamps with the IST offset and redeploy to open submissions on schedule. Each team has one saved submission in Upstash and can update it before the deadline. The current submission form takes shareable HTTPS links for decks and videos.
 
 ## Running registrations
 

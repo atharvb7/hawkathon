@@ -1,0 +1,20 @@
+Hawkathon registration directory
+
+College and university names are from the AISHE Institutional Directory
+(Ministry of Education, Department of Higher Education, Government of India).
+https://dashboard.aishe.gov.in/hedirectory/#/institutionDirectory
+Snapshot mirror: https://github.com/arpitagarwala/indian-institutions-data/tree/1157a585fd330afd71406dfb39d6f532589b9d2a/data/csv
+The colleges, universities, and standalone institution tables were reduced to
+deduplicated institution names. AISHE-MIRROR-LICENSE.txt is the mirror's license.
+
+City, town, and populated place names use the GeoNames India gazetteer extract.
+https://www.geonames.org/export/
+https://download.geonames.org/export/dump/IN.zip
+GeoNames data is licensed under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+The populated-place records were filtered, reduced to deduplicated names, and
+split by the first letter for the registration form.
+
+Both lists include established suggestions from India Edu Cities Data.
+https://github.com/io-PEAK/india-edu-cities-data
+The original MIT notice is in ../registration-directory-LICENSE.txt.

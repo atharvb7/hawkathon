@@ -80,6 +80,14 @@ function text(v: unknown, field: string, label: string, min: number, max: number
   if (s.length > max) return { status: 400, field, error: `${label[0].toUpperCase() + label.slice(1)} is too long (${max} characters at most).` };
   return s;
 }
+
+export function validateTeamName(value: unknown): { name: string; key: string } | Problem {
+  const name = text(value, 'teamName', 'the team name', 2, 40);
+  if (isProblem(name)) return name;
+  const key = teamKey(name);
+  if (key.length < 2) return { status: 400, field: 'teamName', error: 'Please use a team name with at least two letters or numbers.' };
+  return { name, key };
+}
 function name(v: unknown, field: string, label: string): string | Problem {
   const s = text(v, field, label, 2, 80);
   if (typeof s === 'string' && !HAS_LETTER.test(s)) return { status: 400, field, error: `Please enter a real name for ${label.replace(/^the /, '')}.` };
@@ -115,9 +123,9 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
   if (clean(s.website)) return { status: 400, error: 'Something went wrong. Refresh the page and try again.' };
 
   const t = (typeof s.team === 'object' && s.team) ? s.team : {};
-  const teamName = text(t.name, 'teamName', 'the team name', 2, 40); if (isProblem(teamName)) return teamName;
-  const key = teamKey(teamName);
-  if (key.length < 2) return { status: 400, field: 'teamName', error: 'Please use a team name with at least two letters or numbers.' };
+  const validatedName = validateTeamName(t.name);
+  if ('status' in validatedName) return validatedName;
+  const { name: teamName, key } = validatedName;
   const size = Number(clean(t.size));
   if (!Number.isInteger(size) || size < event.teamMin || size > event.teamMax) return { status: 400, field: 'teamSize', error: `Teams have ${event.teamMin} to ${event.teamMax} members.` };
   // Accept submissions from tabs opened before the theme names changed.

@@ -161,6 +161,8 @@ test('field rules: sizes, allowed values, formats, duplicates, consent', () => {
   assert.equal(status(bad({ people: [person(1, { phone: '123' }), person(2), person(3)] })), 400);
   assert.equal(status(bad({ people: [person(1, { year: '9th year' }), person(2), person(3)] })), 400);
   assert.equal(status(bad({ people: [person(1, { diet: 'Pizza' }), person(2), person(3)] })), 400);
+  assert.equal(status(bad({ people: [person(1, { diet: 'Non-veg' }), person(2), person(3)] })), 400);
+  assert.equal(status(bad({ people: [person(1, { diet: 'Jain' }), person(2), person(3)] })), 200);
   assert.equal(status(bad({ people: [person(1), person(2, { email: 'P1@example.com' }), person(3)] })), 400);
   assert.equal(status(bad({ people: [person(1), person(2, { phone: '+91' + person(1).phone }), person(3)] })), 400);
   assert.equal(status(bad({ people: [person(1, { name: '12345' }), person(2), person(3)] })), 400);
