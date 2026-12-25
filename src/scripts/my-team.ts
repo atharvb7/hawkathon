@@ -10,6 +10,7 @@ const teamStatus = document.querySelector<HTMLElement>('[data-team-message]')!;
 const receipt = document.querySelector<HTMLElement>('[data-receipt]')!;
 const emailField = login.elements.namedItem('email') as HTMLInputElement;
 const codeField = verify.elements.namedItem('code') as HTMLInputElement;
+const sendCodeButton = login.querySelector<HTMLButtonElement>('button')!;
 
 type Submission = {
   problem: string; solution: string; deck: string; repository: string; video: string; live: string; submittedAt: string;
@@ -83,8 +84,7 @@ async function loadDashboard(refreshOnly = false) {
 
 login.addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const button = login.querySelector<HTMLButtonElement>('button')!;
-  button.disabled = true;
+  sendCodeButton.disabled = true;
   loginStatus.textContent = '';
   try {
     const data = new FormData(login);
@@ -101,7 +101,7 @@ login.addEventListener('submit', async (ev) => {
   } catch {
     loginStatus.textContent = 'Couldn’t request a code. Please try again.';
   } finally {
-    button.disabled = false;
+    sendCodeButton.disabled = false;
     window.turnstile?.reset();
   }
 });
@@ -158,4 +158,5 @@ submissionForm.addEventListener('submit', async (ev) => {
   }
 });
 
+sendCodeButton.disabled = false;
 void loadDashboard().catch(() => { loginStatus.textContent = 'My Team is temporarily unavailable.'; });

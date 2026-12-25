@@ -26,12 +26,13 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
         <h2>Team leader sign-in</h2>
         <p>Use the same email you entered when you registered your team.</p>
         <p><a href="/#registration-privacy">How we use your details</a></p>
-        <form data-login class="stack" autocomplete="on">
+        <form data-login class="stack" autocomplete="on" method="post">
           <label>Registration email <input name="email" type="email" maxlength="120" autocomplete="email" required /></label>
           {turnstileSiteKey && <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-size="flexible" data-theme="light"></div>}
-          <button class="btn" type="submit">Send sign-in code</button>
+          <button class="btn" type="submit" disabled>Send sign-in code</button>
         </form>
-        <form data-code class="stack" hidden>
+        <noscript><p>Enable JavaScript and reload this page to sign in.</p></noscript>
+        <form data-code class="stack" method="post" hidden>
           <label>Six-digit code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label>
           <button class="btn" type="submit">Sign in</button>
           <button class="text-button" data-change-email type="button">Change email or request a new code</button>
@@ -52,7 +53,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
           <h3>Round 1</h3>
           <p data-round-status></p>
           <p data-receipt></p>
-          <form class="stack" data-submission hidden>
+          <form class="stack" data-submission method="post" hidden>
             <label>Problem statement <textarea name="problem" maxlength="2000" rows="4" required></textarea></label>
             <label>Solution description <textarea name="solution" maxlength="4000" rows="5" required></textarea></label>
             <label>PPT or PDF deck link <input name="deck" type="url" maxlength="2048" required /></label>
