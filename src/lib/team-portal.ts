@@ -4,6 +4,7 @@ import { Store } from './store.js';
 
 type Env = Record<string, string | undefined>;
 const SESSION = '__Host-hawkathon-team';
+export const EMAIL_OTP_PATTERN = /^[0-9]{6,10}$/;
 
 export function reply(status: number, body: object, headers: Record<string, string> = {}) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store', ...headers } });

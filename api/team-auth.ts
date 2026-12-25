@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { portalServices, readEmail, readPortalJson, registeredTeam, reply, sessionCookie } from '../src/lib/team-portal.js';
+import { EMAIL_OTP_PATTERN, portalServices, readEmail, readPortalJson, registeredTeam, reply, sessionCookie } from '../src/lib/team-portal.js';
 
 type Env = Record<string, string | undefined>;
 
@@ -39,8 +39,8 @@ export async function handleTeamAuth(req: Request, env: Env, fetcher: typeof fet
       }
       return reply(200, { ok: true });
     }
-    if (body.action !== 'verify' || typeof body.code !== 'string' || !/^\d{6}$/.test(body.code)) {
-      return reply(400, { error: 'Enter the six-digit code from your email.' });
+    if (body.action !== 'verify' || typeof body.code !== 'string' || !EMAIL_OTP_PATTERN.test(body.code)) {
+      return reply(400, { error: 'Enter the sign-in code from your email.' });
     }
     const attempt = `hk3:portal:verify:${emailKey}:${Math.floor(Date.now() / 600_000)}`;
     const [attempts] = await services.store.many([['INCR', attempt], ['EXPIRE', attempt, 600]], true);

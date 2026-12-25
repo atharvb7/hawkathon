@@ -91,7 +91,7 @@ test('registered leaders get a secure session, while unknown emails use the same
     assert.deepEqual(await output.json(), { ok: true });
   }
   assert.deepEqual(w.sent, ['supabase']);
-  const response = await handleTeamAuth(post('/api/team-auth', { action: 'verify', email: leaderEmail, code: '123456' }), env, w.fetcher);
+  const response = await handleTeamAuth(post('/api/team-auth', { action: 'verify', email: leaderEmail, code: '01234567' }), env, w.fetcher);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('set-cookie') ?? '', /__Host-hawkathon-team=valid-token; Path=\/; HttpOnly; Secure; SameSite=Strict/);
 });
@@ -135,11 +135,11 @@ test('Round 1 enforces authentication and the deadline, and keeps one saved subm
   assert.equal('leaderEmail' in result.team, false);
 });
 
-function mailEvent(id: string, signed = true) {
+function mailEvent(id: string, signed = true, code = '123456') {
   const date = new Date();
   const body = JSON.stringify({
     user: { email: leaderEmail },
-    email_data: { token: '123456', email_action_type: 'magiclink' },
+    email_data: { token: code, email_action_type: 'magiclink' },
   });
   return new Request(origin + '/api/send-team-code', {
     method: 'POST', body, headers: {
@@ -174,4 +174,11 @@ test('Resend handles a definite Brevo rejection but avoids a duplicate send afte
   const ambiguous = world({ brevoStatus: 500 });
   assert.equal((await handleTeamEmail(mailEvent('msg_ambiguous'), env, ambiguous.fetcher)).status, 503);
   assert.deepEqual(ambiguous.sent, ['brevo']);
+});
+
+test('the email hook accepts an eight-digit code and rejects malformed codes', async () => {
+  const w = world();
+  assert.equal((await handleTeamEmail(mailEvent('msg_long', true, '01234567'), env, w.fetcher)).status, 200);
+  assert.equal((await handleTeamEmail(mailEvent('msg_bad', true, '12345x'), env, w.fetcher)).status, 400);
+  assert.deepEqual(w.sent, ['brevo']);
 });

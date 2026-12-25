@@ -1,6 +1,6 @@
 import { Webhook } from 'standardwebhooks';
 import { Store } from '../src/lib/store.js';
-import { readEmail, registeredTeam, reply } from '../src/lib/team-portal.js';
+import { EMAIL_OTP_PATTERN, readEmail, registeredTeam, reply } from '../src/lib/team-portal.js';
 
 type Env = Record<string, string | undefined>;
 type Provider = 'brevo' | 'resend';
@@ -58,8 +58,11 @@ export async function handleTeamEmail(req: Request, env: Env, fetcher: typeof fe
   const email = readEmail(event?.user?.email);
   const code = event?.email_data?.token;
   const action = event?.email_data?.email_action_type;
-  if (!email || typeof code !== 'string' || !/^\d{6}$/.test(code) || (action !== 'magiclink' && action !== 'signup')) {
-    console.warn('[team-email] Supabase hook payload rejected');
+  const isSignIn = action === 'magiclink' || action === 'signup';
+  if (!email || typeof code !== 'string' || !EMAIL_OTP_PATTERN.test(code) || !isSignIn) {
+    console.warn('[team-email] Supabase hook payload rejected', {
+      hasEmail: Boolean(email), codeLength: typeof code === 'string' ? code.length : null, isSignIn,
+    });
     return hookError(400, 'Unsupported email event.');
   }
 

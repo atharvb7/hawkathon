@@ -33,7 +33,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
         </form>
         <noscript><p>Enable JavaScript and reload this page to sign in.</p></noscript>
         <form data-code class="stack" method="post" hidden>
-          <label>Six-digit code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label>
+          <label>Sign-in code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required /></label>
           <button class="btn" type="submit">Sign in</button>
           <button class="text-button" data-change-email type="button">Change email or request a new code</button>
         </form>
