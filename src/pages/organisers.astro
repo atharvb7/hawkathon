@@ -1,0 +1,81 @@
+---
+import '../styles/global.css';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Round 1 Organisers | Hawkathon</title>
+  </head>
+  <body>
+    <header class="wrap top"><a href="/">Hawkathon home</a><a href="/results/">Public results</a></header>
+    <main class="wrap organiser">
+      <h1 class="h2">Round 1 organisers</h1>
+      <form data-organisers method="post" class="panel">
+        <label>Organiser password <input name="password" type="password" autocomplete="current-password" required /></label>
+        <button class="btn" type="submit" value="download" disabled>Download submissions CSV</button>
+        <label>Finalist team IDs
+          <textarea name="teamIds" rows="6" maxlength="4096" placeholder="One team ID per line"></textarea>
+        </label>
+        <p>Enter the complete shortlist, with up to 14 teams per theme. Publishing replaces the previous public list and updates each team’s result.</p>
+        <button class="btn" type="submit" value="publish" disabled>Publish shortlist</button>
+        <p role="status" data-message></p>
+      </form>
+    </main>
+    <script>
+      const form = document.querySelector<HTMLFormElement>('[data-organisers]')!;
+      const status = form.querySelector('[data-message]')!;
+      const buttons = [...form.querySelectorAll('button')];
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const action = (event.submitter as HTMLButtonElement | null)?.value;
+        if (action !== 'download' && action !== 'publish') return;
+        const fields = new FormData(form);
+        const teamIds = String(fields.get('teamIds') ?? '').toUpperCase().split(/[\s,]+/).filter(Boolean);
+        if (action === 'publish' && !teamIds.length) { status.textContent = 'Enter the finalist team IDs.'; return; }
+        if (action === 'publish' && !confirm(`Publish these ${teamIds.length} teams to the public results page?`)) return;
+        for (const button of buttons) button.disabled = true;
+        status.textContent = '';
+        try {
+          const password = String(fields.get('password') ?? '');
+          const credentials = Array.from(new TextEncoder().encode(`organiser:${password}`), (byte) => String.fromCharCode(byte)).join('');
+          const headers = { Authorization: `Basic ${btoa(credentials)}`, 'Content-Type': 'application/json' };
+          const response = action === 'download'
+            ? await fetch('/api/export?round=1', { headers })
+            : await fetch('/api/shortlist', { method: 'POST', headers, body: JSON.stringify({ teamIds }) });
+          if (!response.ok) {
+            const body = await response.json().catch(() => ({}));
+            status.textContent = body.error ?? (response.status === 401 ? 'The organiser password is incorrect.' : 'The request could not be completed.');
+            return;
+          }
+          if (action === 'publish') {
+            status.textContent = `Published ${teamIds.length} finalist teams.`;
+            return;
+          }
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(await response.blob());
+          link.download = 'hawkathon-round-1.csv';
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+          status.textContent = 'Submission download started.';
+        } catch {
+          status.textContent = 'The request could not be completed. Please try again.';
+        } finally {
+          for (const button of buttons) button.disabled = false;
+        }
+      });
+      for (const button of buttons) button.disabled = false;
+    </script>
+  </body>
+</html>
+<style>
+  .top { display: flex; justify-content: space-between; gap: 16px; padding-top: 22px; }
+  .organiser { max-width: 700px; padding-block: 44px 64px; display: grid; gap: 20px; }
+  .panel { display: grid; gap: 14px; padding: clamp(18px, 5vw, 36px); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); }
+  label { display: grid; gap: 5px; font-weight: 700; }
+  input, textarea { width: 100%; padding: 12px; border: 1px solid var(--line-2); border-radius: 10px; font: inherit; }
+  button { justify-self: start; }
+  [data-message]:empty { display: none; }
+</style>

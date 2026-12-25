@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { clean, safeCell } from './registration.js';
 import { Store } from './store.js';
@@ -5,6 +6,7 @@ import { Store } from './store.js';
 type Env = Record<string, string | undefined>;
 const SESSION = '__Host-hawkathon-team';
 export const EMAIL_OTP_PATTERN = /^[0-9]{6,10}$/;
+const sessionKey = (token: string) => `hk3:portal:session:${createHash('sha256').update(token).digest('hex')}`;
 
 export function reply(status: number, body: object, headers: Record<string, string> = {}) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store', ...headers } });
@@ -35,10 +37,35 @@ export function sessionCookie(accessToken = '', lifetime = 0) {
   return `${SESSION}=${encodeURIComponent(accessToken)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${lifetime}`;
 }
 
+function readSessionCookie(req: Request) {
+  return req.headers.get('cookie')?.split(';').map((part) => part.trim())
+    .find((part) => part.startsWith(SESSION + '='))?.slice(SESSION.length + 1) ?? '';
+}
+
+export async function createTeamSession(store: Store, req: Request, email: string, teamId: string, remember: boolean) {
+  const lifetime = remember ? 21 * 24 * 60 * 60 : 3600;
+  const token = `h1_${randomBytes(32).toString('base64url')}`;
+  await revokeTeamSession(store, req);
+  await store.cmd(['SET', sessionKey(token), JSON.stringify({ email, teamId }), 'EX', lifetime]);
+  return sessionCookie(token, lifetime);
+}
+
+export async function revokeTeamSession(store: Store, req: Request) {
+  const token = readSessionCookie(req);
+  if (/^h1_[A-Za-z0-9_-]{43}$/.test(token)) await store.cmd(['DEL', sessionKey(token)]);
+}
+
 export async function signedInTeam(req: Request, services: NonNullable<ReturnType<typeof portalServices>>) {
-  const raw = req.headers.get('cookie')?.split(';').map((part) => part.trim())
-    .find((part) => part.startsWith(SESSION + '='))?.slice(SESSION.length + 1);
-  if (!raw || !/^[A-Za-z0-9_.-]+$/.test(raw)) return null;
+  const raw = readSessionCookie(req);
+  if (/^h1_[A-Za-z0-9_-]{43}$/.test(raw)) {
+    const value = await services.store.cmd(['GET', sessionKey(raw)]);
+    if (typeof value !== 'string') return null;
+    const { email, teamId } = JSON.parse(value) as { email: string; teamId: string };
+    const team = await registeredTeam(services.store, email);
+    return team?.teamId === teamId ? team : null;
+  }
+  // Allow existing Supabase-backed sessions to expire on their original schedule.
+  if (!/^[A-Za-z0-9_.-]+$/.test(raw)) return null;
   const { data, error } = await services.supabase.auth.getUser(raw);
   if (error || !data.user?.email_confirmed_at) return null;
   return registeredTeam(services.store, readEmail(data.user.email));

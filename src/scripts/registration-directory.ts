@@ -49,8 +49,13 @@ export function connectDirectory(input: HTMLInputElement, list: HTMLElement, kin
     const run = revision;
     timer = setTimeout(async () => {
       const group = /^[a-z]/.test(query) ? query[0] : 'other';
-      const file = kind === 'colleges' ? 'colleges.json' : `cities-${group}.json`;
-      const entries = await load('/directory/' + file);
+      const file = kind === 'colleges' ? `college-prefix/${group}.json` : `cities-${group}.json`;
+      let entries = await load('/directory/' + file);
+      if (revision !== run || input.readOnly || document.activeElement !== input) return;
+      // Keep searches by an internal word available when there is no name prefix match.
+      if (kind === 'colleges' && !entries.some((entry) => entry.key.startsWith(query))) {
+        entries = await load('/directory/colleges.json');
+      }
       if (revision !== run || input.readOnly || document.activeElement !== input) return;
       const exact: string[] = [];
       const prefix: string[] = [];

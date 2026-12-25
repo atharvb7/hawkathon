@@ -4,7 +4,6 @@ import { event, format, themes, roles, timeline, faq, sponsorship, years, diets,
 
 // Cloudflare Turnstile (the human check). Public site key; the secret key lives only on the server.
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
-const showTeamPortal = import.meta.env.DEV || import.meta.env.PUBLIC_TEAM_PORTAL_ENABLED === 'true';
 
 const title = `Hawkathon ${event.edition} | ${event.university}`;
 const canonical = new URL('/', Astro.site);
@@ -50,7 +49,10 @@ const icons: Record<string, string> = {
           <a href="#sponsorship">Sponsorship</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <a class="btn nav-cta" href="#register">Register</a>
+        <div class="nav-actions">
+          <a class="btn nav-cta" href="#register" data-guest-only>Register</a>
+          <a class="btn ghost nav-cta" href="/my-team/">My Team</a>
+        </div>
       </div>
     </header>
 
@@ -78,10 +80,16 @@ const icons: Record<string, string> = {
               <p class="hero-line">Build for a more inclusive, safer and smarter Bharat. Form a team of {event.teamMin} to {event.teamMax} and compete for a spot at the 24-hour Grand Finale in Karjat.</p>
               <p class="prize"><strong>{event.prizePool}</strong> <span class="mono">Prize pool</span></p>
             </div>
-            <div class="cta">
+            <div class="cta" data-guest-only>
               <a class="btn" href="#register">Register your team</a>
-              <a class="btn ghost" href="#sponsorship">Become a sponsor</a>
+              <a class="btn ghost" href="/my-team/">Already registered? Sign in</a>
             </div>
+            <aside class="hero-team" data-home-team hidden aria-label="Your Hawkathon team">
+              <p class="mono" data-home-team-label></p>
+              <h2 data-home-team-name></h2>
+              <p data-home-team-status></p>
+              <a class="btn" href="/my-team/" data-home-team-action>Open My Team</a>
+            </aside>
             <ul class="hero-tracks" aria-label="Hackathon themes">
               {themes.map((t) => (
                 <li><a class="chip" href={`#theme-${t.id}`} data-open={t.id} aria-haspopup="dialog" aria-controls={`cat-${t.id}`}>{t.name}</a></li>
@@ -165,7 +173,7 @@ const icons: Record<string, string> = {
                 <p class="mono">Areas you can explore</p>
                 <ul>{t.explore.map((g) => <li>{g}</li>)}</ul>
               </div>
-              <a class="btn sheet-cta" href="#register" data-close data-track={t.name}>Choose this theme and register</a>
+              <a class="btn sheet-cta" href="#register" data-close data-track={t.name} data-guest-only>Choose this theme and register</a>
             </div>
           </dialog>
         ))}
@@ -210,6 +218,7 @@ const icons: Record<string, string> = {
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>
                 {s.submissionLink && <a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a>}
+                {s.resultsLink && <a class="round-requirements" href="/results/">View Round 1 results</a>}
                 {s.split && (
                   <div class="split">{s.split.map((b) => (<div><b>{b.title}</b><span>{b.text}</span></div>))}</div>
                 )}
@@ -226,7 +235,7 @@ const icons: Record<string, string> = {
             <p class="mono">Registration</p>
             <h2 id="reg-title" class="h2">Register your team.</h2>
             <p class="lede">The team leader registers the whole team, once. Sign up from {event.registrationDates}. Round 1 is free.</p>
-            {showTeamPortal && <p>Already registered? <a class="round-requirements" href="/my-team/">Open My Team</a>.</p>}
+            <p data-guest-only>Already registered? <a class="round-requirements" href="/my-team/">Sign in to My Team</a>.</p>
             <ol class="after">
               <li>Pick a team leader. Only they fill in this form, for the whole team.</li>
               <li>Keep everyone's name, email, WhatsApp number, course and year handy.</li>
@@ -235,7 +244,12 @@ const icons: Record<string, string> = {
           </div>
 
           <div class="panel">
-            <form class="form" data-register novalidate>
+            <div class="hero-team" data-home-registered hidden>
+              <h3>Your team is already registered.</h3>
+              <p>Use My Team to view your details and next steps.</p>
+              <a class="btn" href="/my-team/">Open My Team</a>
+            </div>
+            <form class="form" data-register method="post" novalidate>
               <fieldset>
                 <legend>Your team</legend>
                 <div class="two">
@@ -352,8 +366,9 @@ const icons: Record<string, string> = {
                 </label>
                 <div class="privacy" id="registration-privacy">
                   <p class="mono">How we use your details</p>
-                  <p>Ai Pulse collects the names, emails, WhatsApp numbers, course, year, college, city and food preferences in this form only to run Hawkathon {event.edition}: to contact your team, plan Round 1, the finale and meals. The data is stored in a Universal Ai University Microsoft 365 account, with a backup copy in a secure database, and only the organisers can open either. It is not sold or shared outside the organising team, and it is kept until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
-                  {showTeamPortal && <p>My Team uses Supabase to sign in and Brevo or Resend to deliver codes to the team leader’s email. Round 1 submissions are saved in the event database and made available to the organisers for judging.</p>}
+                  <p>Ai Pulse uses the details in this form to contact your team and plan the rounds, finale and meals. The organisers can access the registration records in the event database and the university’s Microsoft 365 account. Ai Pulse keeps the records until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
+                  <p>My Team uses Supabase to sign in and Brevo or Resend to deliver codes to the team leader’s email. Round 1 submissions are saved in the event database and made available to the organisers for judging.</p>
+                  <p>The published finalist list includes team names, team IDs and themes. Member contact details are kept private.</p>
                 </div>
                 <label class="check">
                   <input type="checkbox" name="consentShare" required />
@@ -372,11 +387,12 @@ const icons: Record<string, string> = {
               <h3 data-done-title>Your team is registered.</h3>
               <p class="done-text" data-done-text></p>
               <canvas class="card" data-card aria-label="Your team’s Hawkathon registration card"></canvas>
-              <p><a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a>{showTeamPortal && <> · <a class="round-requirements" href="/my-team/">Open My Team</a></>}</p>
+              <p><a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a> · <a class="round-requirements" href="/my-team/">Sign in to My Team</a></p>
               <div class="done-cta">
-                <button class="btn" type="button" data-share>Share our card</button>
-                <button class="btn ghost" type="button" data-save>Save image</button>
+                <button class="btn" type="button" data-share disabled>Share our card</button>
+                <button class="btn ghost" type="button" data-save disabled>Save image</button>
               </div>
+              <p data-card-status role="status"></p>
             </div>
           </div>
         </div>
@@ -434,7 +450,8 @@ const icons: Record<string, string> = {
         <div class="foot-cta">
           <p>Hawkathon is the flagship hackathon of {event.university}, run by <a href={event.pulseSite}>{event.host}</a>, the student Ai club.</p>
           <address class="foot-contact"><a href={`mailto:${event.email}`}>{event.email}</a><span>{event.address}</span></address>
-          <a class="btn light" href="#register">Register your team</a>
+          <a class="btn light" href="#register" data-guest-only>Register your team</a>
+          <a class="btn ghost" href="/my-team/">My Team</a>
         </div>
         <div class="foot-orgs">
           <p class="mono">Organised by</p>
@@ -459,9 +476,11 @@ const icons: Record<string, string> = {
     <script>
       import { startRegister, type Entry } from '../scripts/register';
       import { drawCard } from '../scripts/card';
+      import { connectHomeTeam } from '../scripts/home-team';
       import { event } from '../data/event';
 
       startRegister(event.registration);
+      connectHomeTeam();
       // Links to the checklist open its FAQ disclosure on arrival.
       const openChecklist = () => {
         if (location.hash === '#round-1-submission') {
@@ -519,6 +538,7 @@ const icons: Record<string, string> = {
       const form = document.querySelector<HTMLFormElement>('form[data-register]')!;
       const done = document.querySelector<HTMLElement>('[data-done]')!;
       const card = done.querySelector<HTMLCanvasElement>('[data-card]')!;
+      const cardButtons = done.querySelectorAll<HTMLButtonElement>('[data-save], [data-share]');
       let current: Entry | null = null;
 
       document.addEventListener('hawk:registered', async (ev) => {
@@ -529,7 +549,12 @@ const icons: Record<string, string> = {
           `Your team ID is ${e.teamId}. The Round 1 date and instructions will come to ${e.leaderEmail} and the team leader's WhatsApp. Share this ID with your team.`;
         form.hidden = true;
         done.hidden = false;
-        await drawCard(card, e);
+        try {
+          await drawCard(card, e);
+          for (const button of cardButtons) button.disabled = false;
+        } catch {
+          done.querySelector('[data-card-status]')!.textContent = 'The card could not be rendered. Sign in to My Team to download it.';
+        }
         done.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
         done.focus({ preventScroll: true });
       });
@@ -573,7 +598,14 @@ const icons: Record<string, string> = {
   .nav-links { display: none; gap: 28px; font-weight: 600; font-size: 15px; }
   .nav-links a { text-decoration: none; color: var(--muted); transition: color .2s; }
   .nav-links a:hover { color: var(--ink); }
+  .nav-actions { display: flex; gap: 8px; align-items: center; }
   .nav-cta { min-height: 42px; padding: 0 20px; font-size: 15px; }
+  [data-guest-only][hidden], .panel:has([data-home-registered]:not([hidden])) [data-register] { display: none; }
+  .hero-team { width: min(100%, 470px); display: grid; gap: 8px; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--line-2); border-radius: 18px; background: var(--paper); color: var(--ink); }
+  .hero-team[hidden] { display: none; }
+  .hero-team h2 { font-size: clamp(24px, 5vw, 34px); line-height: 1.1; overflow-wrap: anywhere; }
+  .hero-team .btn { justify-self: start; }
+  .hero-team p { margin: 0; }
   @media (min-width: 820px) { .nav-links { display: flex; } .nav-in { height: 80px; } .brand-logo { height: 48px; } }
 
   /* HERO */
@@ -972,7 +1004,8 @@ const icons: Record<string, string> = {
     .nav { background: rgba(244, 246, 251, .98); box-shadow: 0 1px 0 var(--line); }
     .nav-in { height: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
     .brand, .nav-cta { margin-block: 7px; }
-    .nav-cta { grid-column: 2; grid-row: 1; }
+    .nav-actions { grid-column: 2; grid-row: 1; }
+    .nav-cta { padding-inline: 12px; font-size: 13px; white-space: nowrap; }
     .nav-links {
       grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 4px;
       border-top: 1px solid var(--line); font-size: clamp(12px, 2.8vw, 14px);
@@ -987,7 +1020,8 @@ const icons: Record<string, string> = {
     .hero { padding: calc(121px + env(safe-area-inset-top, 0px)) 0 22px; }
     .hero-in { grid-template-columns: minmax(0, 1fr) minmax(82px, 27%); gap: 16px 12px; padding-bottom: 18px; }
     .hero-copy { display: contents; }
-    .hero-heading, .cta, .hero-tracks { grid-column: 1 / -1; }
+    .hero-heading, .cta, .hero-team, .hero-tracks { grid-column: 1 / -1; }
+    .hero-team { margin: 0; }
     .hero-heading .orgs { margin: 0 0 8px; gap: 10px; }
     .hero-heading .orgs img { height: 29px; }
     .hero-heading .orgs a:last-child img { height: 33px; }

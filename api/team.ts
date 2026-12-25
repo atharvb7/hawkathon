@@ -1,4 +1,5 @@
 import { portalServices, readPortalJson, reply, roundOneWindow, signedInTeam } from '../src/lib/team-portal.js';
+import { readShortlist, SHORTLIST_KEY } from '../src/lib/shortlist.js';
 
 type Env = Record<string, string | undefined>;
 const LIMITS = { problem: 2_000, solution: 4_000, deck: 2_048, repository: 2_048, video: 2_048, live: 2_048 } as const;
@@ -24,11 +25,24 @@ export async function handleTeam(req: Request, env: Env, fetcher: typeof fetch, 
     const key = `hk3:round1:${team.teamId}`;
     const round = roundOneWindow(env, now());
     if (req.method === 'GET') {
-      const value = await services.store.cmd(['GET', key]);
+      const [value, published] = round.state === 'closed'
+        ? await services.store.cmd(['MGET', key, SHORTLIST_KEY]) as [unknown, unknown]
+        : [await services.store.cmd(['GET', key]), null];
+      const shortlist = readShortlist(published);
+      const result = shortlist ? (shortlist.teams.some(({ id }) => id === team.teamId) ? 'qualified' : 'not-selected') : 'pending';
+      if (new URL(req.url).searchParams.get('summary') === '1') {
+        return reply(200, {
+          team: { id: team.teamId, name: team.teamName, theme: team.category },
+          round,
+          submitted: typeof value === 'string',
+          result,
+        });
+      }
       return reply(200, {
-        team: { id: team.teamId, name: team.teamName, theme: team.category, size: team.teamSize, venue: team.round1 },
+        team: { id: team.teamId, name: team.teamName, theme: team.category, size: team.teamSize, venue: team.round1, college: team.college, leader: team.leaderName },
         round,
         submission: typeof value === 'string' ? JSON.parse(value) : null,
+        result,
       });
     }
     if (req.method !== 'POST') return reply(405, { error: 'Use GET or POST.' });

@@ -6,6 +6,7 @@ const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 const INK = '#111836';
 const MUTED = '#50597a';
 const LIME = '#c4f16b';
+const HAWK_POSES = ['/card-hawks/visor.webp', '/card-hawks/point-up.webp', '/card-hawks/wave.webp'];
 const THEMES: Record<string, { ink: string; background: string }> = {
   'Inclusive Bharat': { ink: '#253abc', background: '#e4eaff' },
   'Safe Bharat': { ink: '#345626', background: '#e7f2d9' },
@@ -37,13 +38,20 @@ function wrappedText(ctx: CanvasRenderingContext2D, value: string, maxWidth: num
   return lines;
 }
 
-export async function drawCard(canvas: HTMLCanvasElement, entry: Entry) {
+export function cardHawk(teamId: string) {
+  let hash = 2166136261;
+  for (const character of teamId) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  return HAWK_POSES[(hash >>> 0) % HAWK_POSES.length];
+}
+
+export async function drawCard(canvas: HTMLCanvasElement, entry: Omit<Entry, 'leaderEmail' | 'round1'> & { round1: string }) {
   const width = 1080, height = 1920, edge = 70;
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const [, mascot] = await Promise.all([document.fonts.ready, loadImage('/hawkai-cutout.webp')]);
+  const [, mascot] = await Promise.all([document.fonts.ready, loadImage(cardHawk(entry.teamId))]);
+  const hawk = mascot ?? await loadImage('/hawkai-cutout.webp');
 
   const box = (x: number, y: number, w: number, h: number, radius: number, color: string) => {
     ctx.beginPath();
@@ -95,13 +103,14 @@ export async function drawCard(canvas: HTMLCanvasElement, entry: Entry) {
   glow.addColorStop(1, 'rgba(159,201,255,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(430, 50, 650, 779);
-  if (mascot) {
-    const mascotHeight = 615;
-    const mascotWidth = mascotHeight * mascot.naturalWidth / mascot.naturalHeight;
+  if (hawk) {
+    const scale = Math.min(610 / hawk.naturalHeight, 405 / hawk.naturalWidth);
+    const mascotWidth = hawk.naturalWidth * scale;
+    const mascotHeight = hawk.naturalHeight * scale;
     ctx.shadowColor = 'rgba(8,14,49,.35)';
     ctx.shadowBlur = 28;
     ctx.shadowOffsetY = 16;
-    ctx.drawImage(mascot, 633, 173, mascotWidth, mascotHeight);
+    ctx.drawImage(hawk, 835 - mascotWidth / 2, 786 - mascotHeight, mascotWidth, mascotHeight);
   }
   ctx.restore();
 

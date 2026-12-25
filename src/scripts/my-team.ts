@@ -1,4 +1,5 @@
 import { previewPortal } from './team-preview';
+import { drawCard } from './card';
 
 const login = document.querySelector<HTMLFormElement>('[data-login]')!;
 const verify = document.querySelector<HTMLFormElement>('[data-code]')!;
@@ -16,9 +17,10 @@ type Submission = {
   problem: string; solution: string; deck: string; repository: string; video: string; live: string; submittedAt: string;
 };
 type Dashboard = {
-  team: { id: string; name: string; theme: string; size: string; venue: string };
+  team: { id: string; name: string; theme: string; size: string; venue: string; college: string; leader: string };
   round: { state: 'scheduled' | 'open' | 'closed'; opensAt: string | null; closesAt: string | null };
   submission: Submission | null;
+  result?: 'pending' | 'qualified' | 'not-selected';
 };
 
 const dateFormat = new Intl.DateTimeFormat('en-IN', {
@@ -36,6 +38,7 @@ const request = (path: string, body?: object) => import.meta.env.DEV ? Promise.r
 
 let requestedEmail = '';
 let refreshRound: ReturnType<typeof setTimeout> | undefined;
+let activeTeam: Dashboard['team'] | null = null;
 
 function showReceipt(submission: Submission | null) {
   receipt.textContent = submission ? `Submission saved on ${indiaTime(submission.submittedAt)}.` : '';
@@ -44,6 +47,7 @@ function showReceipt(submission: Submission | null) {
 async function loadDashboard(refreshOnly = false) {
   const response = await request('/api/team');
   if (response.status === 401) {
+    activeTeam = null;
     dashboard.hidden = true;
     signin.hidden = false;
     verify.hidden = true;
@@ -54,7 +58,12 @@ async function loadDashboard(refreshOnly = false) {
     (dashboard.hidden ? loginStatus : teamStatus).textContent = await message(response);
     return;
   }
-  const { team, round, submission } = await response.json() as Dashboard;
+  const { team, round, submission, result } = await response.json() as Dashboard;
+  activeTeam = team;
+  dashboard.querySelector<HTMLElement>('[data-result]')!.hidden = !result || result === 'pending';
+  dashboard.querySelector<HTMLElement>('[data-finalist-info]')!.hidden = result !== 'qualified';
+  dashboard.querySelector('[data-result-status]')!.textContent = result === 'qualified'
+    ? 'Your team qualified for the Grand Finale.' : 'Your team did not advance to the Grand Finale.';
   document.querySelector<HTMLElement>('[data-team-name]')!.textContent = team.name;
   document.querySelector<HTMLElement>('[data-team-details]')!.textContent =
     `${team.id} · ${team.theme} · ${team.size} members · ${team.venue}`;
@@ -111,7 +120,10 @@ verify.addEventListener('submit', async (ev) => {
   const button = verify.querySelector<HTMLButtonElement>('button')!;
   button.disabled = true;
   try {
-    const response = await request('/api/team-auth', { action: 'verify', email: requestedEmail, code: codeField.value.trim() });
+    const response = await request('/api/team-auth', {
+      action: 'verify', email: requestedEmail, code: codeField.value.trim(),
+      remember: new FormData(verify).get('remember') === 'on',
+    });
     if (!response.ok) { loginStatus.textContent = await message(response); return; }
     verify.reset();
     await loadDashboard();
@@ -137,6 +149,32 @@ document.querySelector<HTMLButtonElement>('[data-signout]')?.addEventListener('c
     teamStatus.textContent = await message(response);
   } catch {
     teamStatus.textContent = 'Couldn’t sign out. Please try again.';
+  }
+});
+
+const downloadCard = document.querySelector<HTMLButtonElement>('[data-team-card]')!;
+downloadCard.addEventListener('click', async () => {
+  const team = activeTeam;
+  if (!team) return;
+  downloadCard.disabled = true;
+  teamStatus.textContent = '';
+  try {
+    const canvas = document.createElement('canvas');
+    await drawCard(canvas, {
+      teamId: team.id, teamName: team.name, track: team.theme, teamSize: team.size,
+      university: team.college, round1: team.venue, leaderName: team.leader,
+    });
+    const file = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!file) throw new Error('Card export failed');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = `hawkathon-${team.id}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  } catch {
+    teamStatus.textContent = 'The card couldn’t be downloaded. Please try again.';
+  } finally {
+    downloadCard.disabled = false;
   }
 });
 

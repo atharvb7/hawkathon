@@ -211,9 +211,13 @@ export class Store {
     return { total: Number(total), waiting: Number(waiting) };
   }
 
+  async registrationIds(): Promise<string[]> {
+    return (await this.cmd(['LRANGE', K.all, 0, -1]) as string[] | null) ?? [];
+  }
+
   /** Every registration, in order, as a CSV Excel opens directly (UTF-8 with BOM). */
   async exportCsv(): Promise<string> {
-    const ids = ((await this.cmd(['LRANGE', K.all, 0, -1])) as string[]) ?? [];
+    const ids = await this.registrationIds();
     const delivered = new Set(((await this.cmd(['SMEMBERS', K.delivered])) as string[]) ?? []);
     const rows: (Row | null)[] = [];
     for (let i = 0; i < ids.length; i += 100) {

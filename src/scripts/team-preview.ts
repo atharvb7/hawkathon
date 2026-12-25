@@ -46,9 +46,11 @@ export function previewPortal(path: string, body?: object) {
     sessionStorage.setItem(key, JSON.stringify(submission));
     return Response.json({ submission });
   }
+  const submission = read(key, null);
   return Response.json({
-    team: { id: team.teamId, name: team.teamName, theme: team.track, size: team.teamSize, venue: team.round1 },
+    team: { id: team.teamId, name: team.teamName, theme: team.track, size: team.teamSize, venue: team.round1, college: team.university, leader: team.leaderName },
     round: { state: 'open', opensAt: null, closesAt: null },
-    submission: read(key, null),
+    submission,
+    submitted: Boolean(submission),
   });
 }

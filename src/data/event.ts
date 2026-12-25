@@ -146,6 +146,7 @@ export type Stage = {
   now?: boolean;
   split?: { title: string; text: string }[];
   submissionLink?: boolean;
+  resultsLink?: boolean;
   final?: boolean;
 };
 
@@ -163,7 +164,7 @@ export const timeline: Stage[] = [
       { title: 'On campus', text: 'Universal Ai University students' },
     ],
   },
-  { when: 'Early February', title: 'Shortlist', text: `The top ${finale.teamsPerTheme} teams from each theme advance.` },
+  { when: 'Early February', title: 'Shortlist', text: `The top ${finale.teamsPerTheme} teams from each theme advance.`, resultsLink: true },
   { when: finale.dates, title: 'Grand Finale', text: `A 24-hour hackathon at ${event.address}. ${finale.fee} per qualifying team.`, final: true },
 ];
 

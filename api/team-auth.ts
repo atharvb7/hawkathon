@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { EMAIL_OTP_PATTERN, portalServices, readEmail, readPortalJson, registeredTeam, reply, sessionCookie } from '../src/lib/team-portal.js';
+import { createTeamSession, EMAIL_OTP_PATTERN, portalServices, readEmail, readPortalJson, registeredTeam, reply, revokeTeamSession, sessionCookie } from '../src/lib/team-portal.js';
 
 type Env = Record<string, string | undefined>;
 
@@ -8,10 +8,12 @@ export async function handleTeamAuth(req: Request, env: Env, fetcher: typeof fet
   if (req.headers.get('origin') !== env.TEAM_PORTAL_ORIGIN) return reply(403, { error: 'Open My Team on the Hawkathon site.' });
   const body = await readPortalJson(req, 8_192);
   if (!body) return reply(400, { error: 'Please try again from My Team.' });
-  if (body.action === 'signout') return reply(200, { ok: true }, { 'Set-Cookie': sessionCookie() });
-
   try {
     const services = portalServices(env, fetcher);
+    if (body.action === 'signout') {
+      if (services) await revokeTeamSession(services.store, req);
+      return reply(200, { ok: true }, { 'Set-Cookie': sessionCookie() });
+    }
     if (!services || !env.SUPABASE_SEND_EMAIL_HOOK_SECRET) return reply(503, { error: 'Team sign-in is being set up.' });
     const email = readEmail(body.email);
     if (!email) return reply(400, { error: 'Enter the team leader’s registration email.' });
@@ -46,12 +48,13 @@ export async function handleTeamAuth(req: Request, env: Env, fetcher: typeof fet
     const [attempts] = await services.store.many([['INCR', attempt], ['EXPIRE', attempt, 600]], true);
     if (Number(attempts) > 8) return reply(429, { error: 'Too many guesses. Wait a few minutes before trying again.' });
     const { data, error } = await services.supabase.auth.verifyOtp({ email, token: body.code, type: 'email' });
-    if (error || !data.session || !data.user?.email_confirmed_at || readEmail(data.user.email) !== email
-      || !await registeredTeam(services.store, email)) {
+    const team = !error && data.session && data.user?.email_confirmed_at && readEmail(data.user.email) === email
+      ? await registeredTeam(services.store, email) : null;
+    if (!team) {
       return reply(401, { error: 'This code is invalid or expired. Request a new code from My Team.' });
     }
     return reply(200, { ok: true }, {
-      'Set-Cookie': sessionCookie(data.session.access_token, Math.min(data.session.expires_in, 3600)),
+      'Set-Cookie': await createTeamSession(services.store, req, email, team.teamId, body.remember === true),
     });
   } catch {
     return reply(503, { error: 'Team sign-in is temporarily unavailable. Please try again shortly.' });

@@ -4,6 +4,9 @@ import { Webhook } from 'standardwebhooks';
 import { handleTeamAuth } from '../api/team-auth.ts';
 import { handleTeam } from '../api/team.ts';
 import { handleTeamEmail } from '../api/send-team-code.ts';
+import { handleShortlist } from '../api/shortlist.ts';
+import { handleExport } from '../api/export.ts';
+import { cardHawk } from '../src/scripts/card.ts';
 
 const origin = 'https://hawkathon.example';
 const leaderEmail = 'leader@example.com';
@@ -15,6 +18,7 @@ const env = {
   SUPABASE_SEND_EMAIL_HOOK_SECRET: `v1,whsec_${secret}`,
   BREVO_API_KEY: 'test', RESEND_API_KEY: 'test', OTP_FROM_EMAIL: 'codes@example.com',
   ROUND_1_OPENS_AT: '2027-01-22T10:00:00+05:30', ROUND_1_CLOSES_AT: '2027-01-25T18:00:00+05:30',
+  ADMIN_PASSWORD: 'test-organiser-password',
 };
 
 function world({ brevoUsed = 0, brevoStatus = 201, otpStatus = 200 } = {}) {
@@ -28,6 +32,9 @@ function world({ brevoUsed = 0, brevoStatus = 201, otpStatus = 200 } = {}) {
   const usage = { brevo: brevoUsed, resend: 0 };
   const redis = ([op, key, value, ...rest]: string[]) => {
     if (op === 'GET') return { result: values.get(key) ?? null };
+    if (op === 'MGET') return { result: [key, value, ...rest].filter(Boolean).map((item) => values.get(item) ?? null) };
+    if (op === 'LRANGE') return { result: [teamId] };
+    if (op === 'DEL') return { result: Number(values.delete(key)) };
     if (op === 'SET') {
       if (rest.includes('NX') && values.has(key)) return { result: null };
       values.set(key, value);
@@ -91,9 +98,18 @@ test('registered leaders get a secure session, while unknown emails use the same
     assert.deepEqual(await output.json(), { ok: true });
   }
   assert.deepEqual(w.sent, ['supabase']);
-  const response = await handleTeamAuth(post('/api/team-auth', { action: 'verify', email: leaderEmail, code: '01234567' }), env, w.fetcher);
+  const response = await handleTeamAuth(post('/api/team-auth', { action: 'verify', email: leaderEmail, code: '01234567', remember: true }), env, w.fetcher);
   assert.equal(response.status, 200);
-  assert.match(response.headers.get('set-cookie') ?? '', /__Host-hawkathon-team=valid-token; Path=\/; HttpOnly; Secure; SameSite=Strict/);
+  const session = response.headers.get('set-cookie') ?? '';
+  assert.match(session, /__Host-hawkathon-team=h1_[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; Secure; SameSite=Strict; Max-Age=1814400/);
+  const cookie = session.split(';')[0];
+  const summary = () => handleTeam(new Request(origin + '/api/team?summary=1', { headers: { cookie } }), env, w.fetcher);
+  const current = await (await summary()).json();
+  assert.deepEqual(Object.keys(current.team).sort(), ['id', 'name', 'theme']);
+  assert.equal(current.team.id, teamId);
+  assert.equal(current.submitted, false);
+  await handleTeamAuth(post('/api/team-auth', { action: 'signout' }, cookie), env, w.fetcher);
+  assert.equal((await summary()).status, 401);
 });
 
 test('retrying a failed OTP request reports the cooldown without claiming another send', async () => {
@@ -133,6 +149,39 @@ test('Round 1 enforces authentication and the deadline, and keeps one saved subm
   assert.equal(result.submission.repository, payload.repository);
   assert.equal(result.submission.live, '');
   assert.equal('leaderEmail' in result.team, false);
+});
+
+test('organisers can export submissions and publish only valid finalists after Round 1 closes', async () => {
+  const w = world();
+  const open = () => Date.parse(env.ROUND_1_OPENS_AT);
+  const closed = () => Date.parse(env.ROUND_1_CLOSES_AT);
+  const cookie = '__Host-hawkathon-team=valid-token';
+  const authorization = 'Basic ' + btoa('organiser:' + env.ADMIN_PASSWORD);
+  const publish = (teamIds: string[], authenticated = true) => new Request(origin + '/api/shortlist', {
+    method: 'POST', body: JSON.stringify({ teamIds }),
+    headers: { origin, 'Content-Type': 'application/json', ...(authenticated ? { authorization } : {}) },
+  });
+  assert.equal((await handleShortlist(publish([teamId], false), env, w.fetcher, closed)).status, 401);
+  assert.equal((await handleShortlist(publish([teamId]), env, w.fetcher, open)).status, 409);
+  assert.equal((await handleShortlist(publish([teamId]), env, w.fetcher, closed)).status, 400);
+  const submission = {
+    problem: '=1+1', solution: 'Solution', repository: 'https://github.com/team/demo',
+    deck: 'https://example.com/deck', video: 'https://example.com/demo', live: '',
+  };
+  assert.equal((await handleTeam(post('/api/team', submission, cookie), env, w.fetcher, open)).status, 200);
+  const csv = await handleExport(new Request(origin + '/api/export?round=1', { headers: { authorization } }), env, w.fetcher);
+  assert.match(await csv.text(), /"'=1\+1"/);
+  const publication = await handleShortlist(publish([teamId]), env, w.fetcher, closed);
+  assert.equal(publication.status, 200, await publication.text());
+  const result = await handleShortlist(new Request(origin + '/api/shortlist'), env, w.fetcher, closed);
+  assert.deepEqual((await result.json()).shortlist.teams, [{ id: teamId, name: 'Night Owls', theme: 'Safe Bharat' }]);
+  const summary = await handleTeam(new Request(origin + '/api/team?summary=1', { headers: { cookie } }), env, w.fetcher, closed);
+  assert.equal((await summary.json()).result, 'qualified');
+});
+
+test('team cards assign a stable pose and spread teams across the supplied hawks', () => {
+  assert.equal(cardHawk(teamId), cardHawk(teamId));
+  assert.equal(new Set(Array.from({ length: 30 }, (_, index) => cardHawk(`HK2-${index}`))).size, 3);
 });
 
 function mailEvent(id: string, signed = true, code = '123456') {

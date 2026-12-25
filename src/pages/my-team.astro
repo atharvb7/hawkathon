@@ -34,6 +34,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
         <noscript><p>Enable JavaScript and reload this page to sign in.</p></noscript>
         <form data-code class="stack" method="post" hidden>
           <label>Sign-in code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required /></label>
+          <label class="remember"><input type="checkbox" name="remember" /> Keep me signed in on this device for 21 days</label>
           <button class="btn" type="submit">Sign in</button>
           <button class="text-button" data-change-email type="button">Change email or request a new code</button>
         </form>
@@ -47,8 +48,18 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
             <h2 data-team-name></h2>
             <p data-team-details></p>
           </div>
-          <button class="text-button" data-signout type="button">Sign out</button>
+          <div class="team-actions">
+            <a href="/">Back to Hawkathon</a>
+            <button class="text-button" data-team-card type="button">Download team card</button>
+            <button class="text-button" data-signout type="button">Sign out</button>
+          </div>
         </div>
+        <section class="round result" data-result hidden aria-labelledby="result-title">
+          <h3 id="result-title">Round 1 result</h3>
+          <p data-result-status></p>
+          <p data-finalist-info hidden>The Grand Finale is on {event.finale.dates} {event.year} in Karjat. The {event.finale.fee} participation fee is per qualifying team. Contact <a href={`mailto:${event.email}`}>{event.email}</a> for payment and arrival instructions.</p>
+          <a href="/results/">View the finalist shortlist</a>
+        </section>
         <div class="round">
           <h3>Round 1</h3>
           <p data-round-status></p>
@@ -88,6 +99,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
   .panel { display: grid; gap: 12px; padding: clamp(18px, 5vw, 42px); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); }
   .stack { display: grid; gap: 14px; }
   .panel[hidden], .stack[hidden] { display: none; }
+  .result[hidden] { display: none; }
   form button { justify-self: start; }
   label { display: grid; gap: 4px; font-weight: 700; }
   input, textarea { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 10px; font: 500 16px/1.5 var(--f-sans); color: var(--ink); }
@@ -96,6 +108,9 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
   [role="status"] { color: var(--blue-3); }
   .checklist ul { margin: 0; padding-left: 22px; }
   .dashboard-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  .team-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+  .remember { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  .remember input { width: 18px; min-height: 18px; flex: 0 0 18px; accent-color: var(--blue); }
   .text-button { color: var(--blue-2); padding: 4px 0; border: 0; background: transparent; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
   .round { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
 </style>
