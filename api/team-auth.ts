@@ -20,10 +20,23 @@ export async function handleTeamAuth(req: Request, env: Env, fetcher: typeof fet
       const captchaToken = typeof body.captchaToken === 'string' ? body.captchaToken : '';
       if (!captchaToken) return reply(400, { error: 'Complete the human check and try again.' });
       const fresh = await services.store.cmd(['SET', `hk3:portal:request:${emailKey}`, '1', 'NX', 'EX', 60]);
-      // Use the same success response whether or not this address is registered.
-      if (fresh !== 'OK' || !await registeredTeam(services.store, email)) return reply(200, { ok: true });
+      if (fresh !== 'OK') {
+        return reply(429, { error: 'Wait one minute between sign-in code requests.' }, { 'Retry-After': '60' });
+      }
+      // Keep the first response generic for addresses that cannot sign in.
+      if (!await registeredTeam(services.store, email)) return reply(200, { ok: true });
       const { error } = await services.supabase.auth.signInWithOtp({ email, options: { captchaToken } });
-      if (error) return reply(503, { error: 'Email delivery is temporarily unavailable. Please try again in a minute.' });
+      if (error) {
+        const code = error.code && /^[a-z_]{1,64}$/.test(error.code) ? error.code : undefined;
+        console.warn('[team-auth] Supabase rejected OTP request', { status: error.status, code });
+        if (code === 'captcha_failed') {
+          return reply(400, { error: 'The human check expired or could not be verified. Complete it again and retry in one minute.' });
+        }
+        if (error.status === 429) {
+          return reply(429, { error: 'Too many sign-in code requests. Wait a minute and try again.' });
+        }
+        return reply(503, { error: 'Email delivery is temporarily unavailable. Please try again in a minute.' });
+      }
       return reply(200, { ok: true });
     }
     if (body.action !== 'verify' || typeof body.code !== 'string' || !/^\d{6}$/.test(body.code)) {

@@ -17,7 +17,7 @@ const env = {
   ROUND_1_OPENS_AT: '2027-01-22T10:00:00+05:30', ROUND_1_CLOSES_AT: '2027-01-25T18:00:00+05:30',
 };
 
-function world({ brevoUsed = 0, brevoStatus = 201 }: { brevoUsed?: number; brevoStatus?: number } = {}) {
+function world({ brevoUsed = 0, brevoStatus = 201, otpStatus = 200 } = {}) {
   const sent: string[] = [];
   const values = new Map<string, unknown>([
     [`hk3:leader:${leaderEmail}`, teamId],
@@ -56,7 +56,10 @@ function world({ brevoUsed = 0, brevoStatus = 201 }: { brevoUsed?: number; brevo
     }
     if (url.hostname === 'project.supabase.co') {
       const user = { id: 'leader', email: leaderEmail, email_confirmed_at: '2026-12-25T00:00:00Z' };
-      if (url.pathname.endsWith('/otp')) { sent.push('supabase'); return Response.json({}); }
+      if (url.pathname.endsWith('/otp')) {
+        sent.push('supabase');
+        return Response.json(otpStatus === 200 ? {} : { error_code: 'unexpected_failure' }, { status: otpStatus });
+      }
       if (url.pathname.endsWith('/verify')) {
         return Response.json({ access_token: 'valid-token', refresh_token: 'refresh-token', expires_in: 3600, token_type: 'bearer', user });
       }
@@ -91,6 +94,23 @@ test('registered leaders get a secure session, while unknown emails use the same
   const response = await handleTeamAuth(post('/api/team-auth', { action: 'verify', email: leaderEmail, code: '123456' }), env, w.fetcher);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('set-cookie') ?? '', /__Host-hawkathon-team=valid-token; Path=\/; HttpOnly; Secure; SameSite=Strict/);
+});
+
+test('retrying a failed OTP request reports the cooldown without claiming another send', async () => {
+  const w = world({ otpStatus: 503 });
+  const requestCode = (email: string) => handleTeamAuth(
+    post('/api/team-auth', { action: 'request', email, captchaToken: 'test' }), env, w.fetcher,
+  );
+
+  assert.equal((await requestCode(leaderEmail)).status, 503);
+  assert.equal((await requestCode('unknown@example.com')).status, 200);
+  for (const email of [leaderEmail, 'unknown@example.com']) {
+    const retry = await requestCode(email);
+    assert.equal(retry.status, 429);
+    assert.equal(retry.headers.get('Retry-After'), '60');
+    assert.match((await retry.json()).error, /Wait one minute/);
+  }
+  assert.deepEqual(w.sent, ['supabase']);
 });
 
 test('Round 1 enforces authentication and the deadline, and keeps one saved submission per team', async () => {
@@ -144,4 +164,14 @@ test('only signed webhooks send mail, with Resend taking over when Brevo reaches
   const limited = world({ brevoStatus: 429 });
   assert.equal((await handleTeamEmail(mailEvent('msg_z'), env, limited.fetcher)).status, 200);
   assert.deepEqual(limited.sent, ['brevo', 'resend']);
+});
+
+test('Resend handles a definite Brevo rejection but avoids a duplicate send after a server error', async () => {
+  const rejected = world({ brevoStatus: 403 });
+  assert.equal((await handleTeamEmail(mailEvent('msg_rejected'), env, rejected.fetcher)).status, 200);
+  assert.deepEqual(rejected.sent, ['brevo', 'resend']);
+
+  const ambiguous = world({ brevoStatus: 500 });
+  assert.equal((await handleTeamEmail(mailEvent('msg_ambiguous'), env, ambiguous.fetcher)).status, 503);
+  assert.deepEqual(ambiguous.sent, ['brevo']);
 });

@@ -5,6 +5,7 @@ import { readEmail, registeredTeam, reply } from '../src/lib/team-portal.js';
 type Env = Record<string, string | undefined>;
 type Provider = 'brevo' | 'resend';
 const DAILY_BUDGET = { brevo: 280, resend: 100 };
+const DEFINITE_REJECTIONS = new Set([400, 401, 402, 403, 422, 429]);
 
 // Reserve one slot in a rolling 24-hour window. This is shared by all Vercel instances.
 const RESERVE = `
@@ -39,7 +40,7 @@ async function send(provider: Provider, env: Env, fetcher: typeof fetch, email: 
 }
 
 export async function handleTeamEmail(req: Request, env: Env, fetcher: typeof fetch, now = Date.now) {
-  const secret = env.SUPABASE_SEND_EMAIL_HOOK_SECRET?.replace(/^v1,whsec_/, '');
+  const secret = env.SUPABASE_SEND_EMAIL_HOOK_SECRET?.trim().replace(/^v1,whsec_/, '');
   if (!secret || !env.BREVO_API_KEY || !env.RESEND_API_KEY || !readEmail(env.OTP_FROM_EMAIL)) {
     return hookError(503, 'Team email delivery is not configured.');
   }
@@ -51,12 +52,14 @@ export async function handleTeamEmail(req: Request, env: Env, fetcher: typeof fe
   try {
     event = new Webhook(secret).verify(raw, Object.fromEntries(req.headers)) as typeof event;
   } catch {
+    console.warn('[team-email] Supabase hook signature rejected');
     return hookError(401, 'Email event could not be verified.');
   }
   const email = readEmail(event?.user?.email);
   const code = event?.email_data?.token;
   const action = event?.email_data?.email_action_type;
   if (!email || typeof code !== 'string' || !/^\d{6}$/.test(code) || (action !== 'magiclink' && action !== 'signup')) {
+    console.warn('[team-email] Supabase hook payload rejected');
     return hookError(400, 'Unsupported email event.');
   }
 
@@ -83,13 +86,13 @@ export async function handleTeamEmail(req: Request, env: Env, fetcher: typeof fe
         await store.cmd(['SET', receipt, 'sent', 'EX', 600]);
         return reply(200, {});
       }
-      // A definite rate or quota rejection permits fallback. A timeout might have accepted
-      // the code already, so it is handled by the outer catch without using a second provider.
       const reason = await response.json().catch(() => ({})) as { code?: string };
-      if (response.status !== 429 && response.status !== 402 && reason.code !== 'not_enough_credits') break;
+      console.warn('[team-email] Provider rejected send', { provider, status: response.status });
+      // Only try the next provider if this one explicitly refused to send.
+      if (!DEFINITE_REJECTIONS.has(response.status) && reason?.code !== 'not_enough_credits') break;
     }
   } catch {
-    // Provider responses can contain addresses and message data. Keep them out of logs.
+    console.warn('[team-email] Delivery interrupted before confirmation');
   }
   return hookError(503, 'Team email delivery is temporarily unavailable.');
 }
