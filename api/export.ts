@@ -4,21 +4,25 @@
 import { checkAdmin } from '../src/lib/admin.js';
 import { Store } from '../src/lib/store.js';
 import { safeCell, type Row } from '../src/lib/registration.js';
+import { readShortlist, SHORTLIST_KEY } from '../src/lib/shortlist.js';
 
 type Env = Record<string, string | undefined>;
+const quote = (value = '') => `"${safeCell(value).replace(/"/g, '""')}"`;
 
 export async function handleExport(req: Request, env: Env, f: typeof fetch): Promise<Response> {
   const denied = checkAdmin(req, env);
   if (denied) return denied;
   const store = Store.from(env, f);
   if (!store) return new Response('The safety store is not set up.', { status: 503, headers: { 'cache-control': 'no-store' } });
-  const roundOne = new URL(req.url).searchParams.get('round') === '1';
-  const csv = roundOne ? await exportRoundOne(store) : await store.exportCsv();
+  const round = new URL(req.url).searchParams.get('round');
+  const csv = round === '1' ? await exportRoundOne(store)
+    : round === '2' ? await exportFinalistMeals(store) : await store.exportCsv();
+  const fileType = round === '1' ? 'round-1' : round === '2' ? 'finalist-meals' : 'registrations';
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
   return new Response(csv, {
     headers: {
       'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="hawkathon-${roundOne ? 'round-1' : 'registrations'}-${stamp}.csv"`,
+      'content-disposition': `attachment; filename="hawkathon-${fileType}-${stamp}.csv"`,
       'cache-control': 'no-store',
       'x-content-type-options': 'nosniff',
     },
@@ -29,7 +33,6 @@ async function exportRoundOne(store: Store) {
   const ids = await store.registrationIds();
   const columns = ['teamId', 'teamName', 'theme', 'problem', 'solution', 'deck', 'repository', 'video', 'live', 'submittedAt'];
   const lines = [columns.join(',')];
-  const quote = (value = '') => `"${safeCell(value).replace(/"/g, '""')}"`;
   for (let start = 0; start < ids.length; start += 100) {
     const group = ids.slice(start, start + 100);
     const [teams, submissions] = await Promise.all([
@@ -46,6 +49,21 @@ async function exportRoundOne(store: Store) {
         project.repository, project.video, project.live, project.submittedAt,
       ].map(quote).join(','));
     });
+  }
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+
+async function exportFinalistMeals(store: Store) {
+  const shortlist = readShortlist(await store.cmd(['GET', SHORTLIST_KEY]));
+  const teams = shortlist?.teams ?? [];
+  const lines = ['teamId,teamName,theme,veg,jain'];
+  if (teams.length) {
+    const meals = await store.cmd(['MGET', ...teams.map(({ id }) => `hk3:finale:meals:${id}`)]) as Array<string | null>;
+    for (const [index, { id, name, theme }] of teams.entries()) {
+      const value = meals[index];
+      const choice = value ? JSON.parse(value) as { veg: number; jain: number } : null;
+      lines.push([id, name, theme, choice ? String(choice.veg) : '', choice ? String(choice.jain) : ''].map(quote).join(','));
+    }
   }
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }

@@ -70,6 +70,23 @@ test('a normal team registers and the flow gets a clean 14-column row', async ()
   assert.equal(row.members.split('\n').length, 3);
 });
 
+test('the short form keeps the Excel schema and stores only teammates’ names', async () => {
+  const d = deps();
+  const { food: _food, ...team } = good().team;
+  const payload = good({
+    version: 2,
+    team,
+    people: [person(1), { name: 'Second Person' }, { name: 'Third Person', email: 'unused@example.com' }],
+    heardFrom: '',
+  });
+  assert.equal((await handle(req(payload), d)).status, 200);
+  const row = d.sent[0] as Record<string, string>;
+  assert.deepEqual(Object.keys(row), [...COLUMNS]);
+  assert.equal(row.leaderEmail, 'p1@example.com');
+  assert.deepEqual(row.members.split('\n').slice(1), ['2. Second Person', '3. Third Person']);
+  assert.equal(row.food, 'At finalist confirmation');
+});
+
 test('the flow link is never in the response', async () => {
   const res = await handle(req(good()), deps());
   assert.ok(!(await res.text()).includes('sig=secret'));

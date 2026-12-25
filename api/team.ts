@@ -23,6 +23,7 @@ export async function handleTeam(req: Request, env: Env, fetcher: typeof fetch, 
     const team = await signedInTeam(req, services);
     if (!team) return reply(401, { error: 'Sign in with your registration email.' });
     const key = `hk3:round1:${team.teamId}`;
+    const mealsKey = `hk3:finale:meals:${team.teamId}`;
     const round = roundOneWindow(env, now());
     if (req.method === 'GET') {
       const [value, published] = round.state === 'closed'
@@ -43,12 +44,29 @@ export async function handleTeam(req: Request, env: Env, fetcher: typeof fetch, 
         round,
         submission: typeof value === 'string' ? JSON.parse(value) : null,
         result,
+        meals: result === 'qualified' ? await services.store.cmd(['GET', mealsKey]).then((saved) =>
+          typeof saved === 'string' ? JSON.parse(saved) : null) : null,
       });
     }
     if (req.method !== 'POST') return reply(405, { error: 'Use GET or POST.' });
-    if (round.state !== 'open') return reply(403, { error: 'Round 1 submissions are closed.' });
     const payload = await readPortalJson(req, 24 * 1024);
     if (!payload) return reply(400, { error: 'Please check your submission and try again.' });
+    if (payload.action === 'finale-meals') {
+      const shortlist = round.state === 'closed' ? readShortlist(await services.store.cmd(['GET', SHORTLIST_KEY])) : null;
+      if (!shortlist?.teams.some(({ id }) => id === team.teamId)) {
+        return reply(403, { error: 'Meal preferences are available to Grand Finale finalists.' });
+      }
+      const { veg, jain } = payload;
+      const size = Number(team.teamSize);
+      if (typeof veg !== 'number' || typeof jain !== 'number' || !Number.isInteger(veg) || !Number.isInteger(jain)
+        || veg < 0 || jain < 0 || veg + jain > size || !Number.isInteger(size)) {
+        return reply(400, { error: 'Enter whole meal counts that add up to no more than your team size.' });
+      }
+      const meals = { veg, jain };
+      await services.store.cmd(['SET', mealsKey, JSON.stringify(meals)]);
+      return reply(200, { meals });
+    }
+    if (round.state !== 'open') return reply(403, { error: 'Round 1 submissions are closed.' });
     const submission = {} as Record<keyof typeof LIMITS, string>;
     for (const key of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
       const value = payload[key];

@@ -157,6 +157,9 @@ test('organisers can export submissions and publish only valid finalists after R
   const closed = () => Date.parse(env.ROUND_1_CLOSES_AT);
   const cookie = '__Host-hawkathon-team=valid-token';
   const authorization = 'Basic ' + btoa('organiser:' + env.ADMIN_PASSWORD);
+  const saveMeals = (veg: number, jain: number) => handleTeam(
+    post('/api/team', { action: 'finale-meals', veg, jain }, cookie), env, w.fetcher, closed,
+  );
   const publish = (teamIds: string[], authenticated = true) => new Request(origin + '/api/shortlist', {
     method: 'POST', body: JSON.stringify({ teamIds }),
     headers: { origin, 'Content-Type': 'application/json', ...(authenticated ? { authorization } : {}) },
@@ -164,6 +167,7 @@ test('organisers can export submissions and publish only valid finalists after R
   assert.equal((await handleShortlist(publish([teamId], false), env, w.fetcher, closed)).status, 401);
   assert.equal((await handleShortlist(publish([teamId]), env, w.fetcher, open)).status, 409);
   assert.equal((await handleShortlist(publish([teamId]), env, w.fetcher, closed)).status, 400);
+  assert.equal((await saveMeals(2, 1)).status, 403);
   const submission = {
     problem: '=1+1', solution: 'Solution', repository: 'https://github.com/team/demo',
     deck: 'https://example.com/deck', video: 'https://example.com/demo', live: '',
@@ -177,6 +181,12 @@ test('organisers can export submissions and publish only valid finalists after R
   assert.deepEqual((await result.json()).shortlist.teams, [{ id: teamId, name: 'Night Owls', theme: 'Safe Bharat' }]);
   const summary = await handleTeam(new Request(origin + '/api/team?summary=1', { headers: { cookie } }), env, w.fetcher, closed);
   assert.equal((await summary.json()).result, 'qualified');
+  assert.equal((await saveMeals(3, 1)).status, 400);
+  assert.equal((await saveMeals(2, 1)).status, 200);
+  const dashboard = await handleTeam(new Request(origin + '/api/team', { headers: { cookie } }), env, w.fetcher, closed);
+  assert.deepEqual((await dashboard.json()).meals, { veg: 2, jain: 1 });
+  const mealsCsv = await handleExport(new Request(origin + '/api/export?round=2', { headers: { authorization } }), env, w.fetcher);
+  assert.match(await mealsCsv.text(), /"Night Owls","Safe Bharat","2","1"/);
 });
 
 test('team cards assign a stable pose and spread teams across the supplied hawks', () => {

@@ -16,6 +16,7 @@ import '../styles/global.css';
       <form data-organisers method="post" class="panel">
         <label>Organiser password <input name="password" type="password" autocomplete="current-password" required /></label>
         <button class="btn" type="submit" value="download" disabled>Download submissions CSV</button>
+        <button class="btn ghost" type="submit" value="meals" disabled>Download finalist meals CSV</button>
         <label>Finalist team IDs
           <textarea name="teamIds" rows="6" maxlength="4096" placeholder="One team ID per line"></textarea>
         </label>
@@ -31,7 +32,7 @@ import '../styles/global.css';
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const action = (event.submitter as HTMLButtonElement | null)?.value;
-        if (action !== 'download' && action !== 'publish') return;
+        if (action !== 'download' && action !== 'meals' && action !== 'publish') return;
         const fields = new FormData(form);
         const teamIds = String(fields.get('teamIds') ?? '').toUpperCase().split(/[\s,]+/).filter(Boolean);
         if (action === 'publish' && !teamIds.length) { status.textContent = 'Enter the finalist team IDs.'; return; }
@@ -42,9 +43,9 @@ import '../styles/global.css';
           const password = String(fields.get('password') ?? '');
           const credentials = Array.from(new TextEncoder().encode(`organiser:${password}`), (byte) => String.fromCharCode(byte)).join('');
           const headers = { Authorization: `Basic ${btoa(credentials)}`, 'Content-Type': 'application/json' };
-          const response = action === 'download'
-            ? await fetch('/api/export?round=1', { headers })
-            : await fetch('/api/shortlist', { method: 'POST', headers, body: JSON.stringify({ teamIds }) });
+          const response = action === 'publish'
+            ? await fetch('/api/shortlist', { method: 'POST', headers, body: JSON.stringify({ teamIds }) })
+            : await fetch(`/api/export?round=${action === 'meals' ? '2' : '1'}`, { headers });
           if (!response.ok) {
             const body = await response.json().catch(() => ({}));
             status.textContent = body.error ?? (response.status === 401 ? 'The organiser password is incorrect.' : 'The request could not be completed.');
@@ -56,10 +57,10 @@ import '../styles/global.css';
           }
           const link = document.createElement('a');
           link.href = URL.createObjectURL(await response.blob());
-          link.download = 'hawkathon-round-1.csv';
+          link.download = action === 'meals' ? 'hawkathon-finalist-meals.csv' : 'hawkathon-round-1.csv';
           link.click();
           setTimeout(() => URL.revokeObjectURL(link.href), 2000);
-          status.textContent = 'Submission download started.';
+          status.textContent = 'CSV download started.';
         } catch {
           status.textContent = 'The request could not be completed. Please try again.';
         } finally {

@@ -22,6 +22,7 @@ export type Person = { name: string; email: string; phone: string; course: strin
 
 /** What the browser sends. Everything is untrusted until validate() says otherwise. */
 export type Submission = {
+  version?: unknown;
   turnstileToken?: unknown;
   website?: unknown; // honeypot: hidden field real people never fill
   team?: { name?: unknown; size?: unknown; category?: unknown; fromUai?: unknown; university?: unknown; city?: unknown; food?: unknown };
@@ -140,7 +141,10 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
     const city = text(t.city, 'city', 'your city', 2, 60); if (isProblem(city)) return city;
     college = `${university}, ${city}`;
   }
-  const food = oneOf(t.food, ['Yes', 'No'], 'food', 'Please say whether your team wants food.'); if (isProblem(food)) return food;
+  // Earlier forms may still be open in a participant's browser.
+  const shortForm = s.version === 2;
+  const food = shortForm ? '' : oneOf(t.food, ['Yes', 'No'], 'food', 'Please say whether your team wants food.');
+  if (isProblem(food)) return food;
 
   if (!Array.isArray(s.people) || s.people.length !== size) return { status: 400, field: 'teamSize', error: `Please fill in the details of all ${size} team members.` };
   const people: Person[] = [];
@@ -151,6 +155,10 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
     const who = i === 0 ? 'the team leader' : `member ${i + 1}`;
     const Who = i === 0 ? 'The team leader' : `Member ${i + 1}`;
     const n = name(p.name, `${pre}Name`, who); if (isProblem(n)) return n;
+    if (shortForm && i > 0) {
+      people.push({ name: n, email: '', phone: '', course: '', year: '', diet: '' });
+      continue;
+    }
     const e = email(p.email, `${pre}Email`, Who); if (isProblem(e)) return e;
     const ph = phone(p.phone, `${pre}Phone`, Who); if (isProblem(ph)) return ph;
     const c = text(p.course, `${pre}Course`, `${who}'s course`, 2, 60); if (isProblem(c)) return c;
@@ -159,9 +167,9 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
     if (food === 'Yes') { const dd = oneOf(p.diet, diets, `${pre}Diet`, `Please choose ${who}'s food preference.`); if (isProblem(dd)) return dd; d = dd; }
     people.push({ name: n, email: e, phone: ph, course: c, year: y, diet: d });
   }
-  const emails = people.map((p) => p.email);
+  const emails = people.map((p) => p.email).filter(Boolean);
   if (new Set(emails).size !== emails.length) return { status: 400, error: 'Two people in the team have the same email. Each member needs their own email address.' };
-  const phones = people.map((p) => p.phone.replace(/^\+?91(?=\d{10}$)/, ''));
+  const phones = people.map((p) => p.phone.replace(/^\+?91(?=\d{10}$)/, '')).filter(Boolean);
   if (new Set(phones).size !== phones.length) return { status: 400, error: 'Two people in the team have the same WhatsApp number. Each member needs their own number.' };
 
   const heard = clean(s.heardFrom) === '' ? '' : oneOf(s.heardFrom, heardFromOptions, 'heardFrom', 'Please choose how you heard about Hawkathon, or leave it blank.');
@@ -174,7 +182,7 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
   const teamId = makeTeamId();
   const submittedAt = indiaTime(now);
   const line = (p: Person, i: number) =>
-    [`${i + 1}. ${p.name}${i === 0 ? ' (leader)' : ''}`, p.email, p.phone, `${p.course}, ${p.year}`, p.diet].filter(Boolean).join(' | ');
+    [`${i + 1}. ${p.name}${i === 0 ? ' (leader)' : ''}`, p.email, p.phone, [p.course, p.year].filter(Boolean).join(', '), p.diet].filter(Boolean).join(' | ');
   const counts: Record<string, number> = {};
   for (const p of people) if (p.diet) counts[p.diet] = (counts[p.diet] ?? 0) + 1;
   const leader = people[0];
@@ -190,7 +198,7 @@ export function validate(input: unknown, now: Date): Accepted | Problem {
     leaderEmail: leader.email,
     leaderPhone: leader.phone,
     members: people.map(line).join('\n'),
-    food: food === 'Yes' ? `Yes (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')})` : 'No',
+    food: shortForm ? 'At finalist confirmation' : food === 'Yes' ? `Yes (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')})` : 'No',
     consent: 'Yes: all members agreed to share their details',
     heardFrom: heard,
   };

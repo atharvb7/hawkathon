@@ -93,10 +93,7 @@ export function startRegister(win: RegWindow) {
     cancelCheck();
   });
 
-  // Show a field group only when its condition holds, and disable hidden inputs so they're
-  // neither validated nor sent.
-  //   data-when="name=value"   shown when that radio/select has that value
-  //   data-member="3"          shown when team size is 3 or more
+  // Only show and validate the names for the selected team size.
   const sync = () => {
     const fd = new FormData(form);
     const size = Number(fd.get('teamSize') || 0);
@@ -113,14 +110,11 @@ export function startRegister(win: RegWindow) {
       university.readOnly = fromUai;
       usingUaiDetails = fromUai;
     }
-    form.querySelectorAll<HTMLElement>('[data-when], [data-member]').forEach((el) => {
-      let on = true;
-      if (el.dataset.when) {
-        const [name, value] = el.dataset.when.split('=');
-        on = fd.get(name) === value;
-      }
-      if (el.dataset.member) on = on && size >= Number(el.dataset.member);
-      el.hidden = !on;
+    form.querySelectorAll<HTMLElement>('[data-member]').forEach((el) => {
+      el.hidden = size < Number(el.dataset.member);
+    });
+    form.querySelectorAll<HTMLElement>('[data-round-venue]').forEach((el) => {
+      el.hidden = el.dataset.roundVenue !== fd.get('fromUai');
     });
     form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select').forEach((i) => {
       if (i.closest('.cf-turnstile')) return;
@@ -177,33 +171,21 @@ export function startRegister(win: RegWindow) {
 
     const fd = new FormData(form);
     const size = Number(val(fd, 'teamSize'));
-    const food = val(fd, 'food');
-    const person = (pre: string) => ({
-      name: val(fd, `${pre}Name`),
-      email: val(fd, `${pre}Email`),
-      phone: val(fd, `${pre}Phone`),
-      course: val(fd, `${pre}Course`),
-      year: val(fd, `${pre}Year`),
-      diet: food === 'Yes' ? val(fd, `${pre}Diet`) : '',
-    });
-    const people = [person('leader')];
-    for (let n = 2; n <= size; n++) people.push(person(`m${n}`));
-
-    const emails = people.map((p) => p.email.toLowerCase());
-    if (new Set(emails).size !== emails.length) {
-      say('Two people in the team have the same email. Each member needs their own email address.');
-      return;
-    }
+    const leader = {
+      name: val(fd, 'leaderName'), email: val(fd, 'leaderEmail'), phone: val(fd, 'leaderPhone'),
+      course: val(fd, 'leaderCourse'), year: val(fd, 'leaderYear'),
+    };
+    const members = Array.from({ length: size - 1 }, (_, index) => ({ name: val(fd, `m${index + 2}Name`) }));
 
     const payload = {
+      version: 2,
       turnstileToken: val(fd, 'cf-turnstile-response'),
       website: val(fd, 'website'),
       team: {
         name: val(fd, 'teamName'), size: String(size), category: val(fd, 'track'),
-        fromUai: val(fd, 'fromUai'), university: val(fd, 'university'), city: val(fd, 'city'), food,
+        fromUai: val(fd, 'fromUai'), university: val(fd, 'university'), city: val(fd, 'city'),
       },
-      people,
-      heardFrom: val(fd, 'heardFrom'),
+      people: [leader, ...members],
       consent: { shareDetails: fd.get('consentShare') === 'on' },
     };
     const fromUai = payload.team.fromUai === 'Yes';
@@ -214,8 +196,8 @@ export function startRegister(win: RegWindow) {
       track: payload.team.category,
       university: fromUai ? event.university : payload.team.university,
       round1: fromUai ? 'On campus' : 'Online',
-      leaderName: people[0].name,
-      leaderEmail: people[0].email,
+      leaderName: leader.name,
+      leaderEmail: leader.email,
     });
 
     if (devPreview) {

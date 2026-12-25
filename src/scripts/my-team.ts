@@ -9,6 +9,10 @@ const dashboard = document.querySelector<HTMLElement>('[data-dashboard]')!;
 const loginStatus = document.querySelector<HTMLElement>('[data-login-status]')!;
 const teamStatus = document.querySelector<HTMLElement>('[data-team-message]')!;
 const receipt = document.querySelector<HTMLElement>('[data-receipt]')!;
+const mealsForm = document.querySelector<HTMLFormElement>('[data-finalist-meals]')!;
+const mealsStatus = mealsForm.querySelector('[data-meals-status]')!;
+const vegField = mealsForm.elements.namedItem('veg') as HTMLInputElement;
+const jainField = mealsForm.elements.namedItem('jain') as HTMLInputElement;
 const emailField = login.elements.namedItem('email') as HTMLInputElement;
 const codeField = verify.elements.namedItem('code') as HTMLInputElement;
 const sendCodeButton = login.querySelector<HTMLButtonElement>('button')!;
@@ -21,6 +25,7 @@ type Dashboard = {
   round: { state: 'scheduled' | 'open' | 'closed'; opensAt: string | null; closesAt: string | null };
   submission: Submission | null;
   result?: 'pending' | 'qualified' | 'not-selected';
+  meals?: { veg: number; jain: number } | null;
 };
 
 const dateFormat = new Intl.DateTimeFormat('en-IN', {
@@ -58,10 +63,17 @@ async function loadDashboard(refreshOnly = false) {
     (dashboard.hidden ? loginStatus : teamStatus).textContent = await message(response);
     return;
   }
-  const { team, round, submission, result } = await response.json() as Dashboard;
+  const { team, round, submission, result, meals } = await response.json() as Dashboard;
   activeTeam = team;
   dashboard.querySelector<HTMLElement>('[data-result]')!.hidden = !result || result === 'pending';
   dashboard.querySelector<HTMLElement>('[data-finalist-info]')!.hidden = result !== 'qualified';
+  mealsForm.hidden = result !== 'qualified';
+  vegField.max = jainField.max = team.size;
+  if (!refreshOnly) {
+    vegField.value = String(meals?.veg ?? 0);
+    jainField.value = String(meals?.jain ?? 0);
+    mealsStatus.textContent = meals ? 'Meal preferences saved.' : '';
+  }
   dashboard.querySelector('[data-result-status]')!.textContent = result === 'qualified'
     ? 'Your team qualified for the Grand Finale.' : 'Your team did not advance to the Grand Finale.';
   document.querySelector<HTMLElement>('[data-team-name]')!.textContent = team.name;
@@ -191,6 +203,23 @@ submissionForm.addEventListener('submit', async (ev) => {
     teamStatus.textContent = 'Round 1 submission saved.';
   } catch {
     teamStatus.textContent = 'Couldn’t save your submission. Your answers are still here.';
+  } finally {
+    button.disabled = false;
+  }
+});
+
+mealsForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = mealsForm.querySelector('button')!;
+  button.disabled = true;
+  mealsStatus.textContent = '';
+  try {
+    const response = await request('/api/team', {
+      action: 'finale-meals', veg: vegField.valueAsNumber, jain: jainField.valueAsNumber,
+    });
+    mealsStatus.textContent = response.ok ? 'Meal preferences saved.' : await message(response);
+  } catch {
+    mealsStatus.textContent = 'Couldn’t save your meal preferences. Please try again.';
   } finally {
     button.disabled = false;
   }

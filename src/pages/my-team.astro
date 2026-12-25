@@ -58,6 +58,16 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
           <h3 id="result-title">Round 1 result</h3>
           <p data-result-status></p>
           <p data-finalist-info hidden>The Grand Finale is on {event.finale.dates} {event.year} in Karjat. The {event.finale.fee} participation fee is per qualifying team. Contact <a href={`mailto:${event.email}`}>{event.email}</a> for payment and arrival instructions.</p>
+          <form data-finalist-meals class="stack meals" method="post" hidden>
+            <h4>Grand Finale meals</h4>
+            <p>Enter how many teammates need each meal. Use zero for any option nobody needs.</p>
+            <div class="meal-counts">
+              <label>Veg meals <input type="number" name="veg" min="0" step="1" value="0" required /></label>
+              <label>Jain meals <input type="number" name="jain" min="0" step="1" value="0" required /></label>
+            </div>
+            <button class="btn" type="submit">Save meal preferences</button>
+            <p data-meals-status role="status"></p>
+          </form>
           <a href="/results/">View the finalist shortlist</a>
         </section>
         <div class="round">
@@ -100,6 +110,8 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
   .stack { display: grid; gap: 14px; }
   .panel[hidden], .stack[hidden] { display: none; }
   .result[hidden] { display: none; }
+  .meals { margin: 12px 0 16px; }
+  .meal-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   form button { justify-self: start; }
   label { display: grid; gap: 4px; font-weight: 700; }
   input, textarea { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 10px; font: 500 16px/1.5 var(--f-sans); color: var(--ink); }

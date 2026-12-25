@@ -151,6 +151,7 @@ In `npm run dev`, register a test team and open My Team from the same tab. The l
 4. Test sign-in and access with two organiser test teams. Verify delivery through each provider, that one team cannot see another team’s details, and that a submission survives signing out and back in. My Team is linked from the homepage. Team leaders can choose to stay signed in for 21 days on a trusted device.
 5. Set `ROUND_1_OPENS_AT` and `ROUND_1_CLOSES_AT` to the agreed timestamps with the IST offset and redeploy to open submissions on schedule. Each team has one saved submission in Upstash and can update it before the deadline. The current submission form takes shareable HTTPS links for decks and videos.
 6. Use `/organisers/` with the existing organiser password to download the submissions CSV for judging. After Round 1 closes, enter the complete set of finalist team IDs and publish. Each finalist must have submitted in Round 1, with up to 14 teams from each theme. Publishing replaces the public list at `/results/` and updates each signed-in team’s result. The public list contains only team names, IDs and themes.
+7. Finalists can save their team's Veg and Jain meal counts in My Team. Organisers can download **Finalist meals CSV** from the organiser page. Empty cells mean that the team has not submitted its counts. The registration export keeps its existing columns for the Excel workflow.
 
 ## Running registrations
 

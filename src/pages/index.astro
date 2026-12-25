@@ -1,20 +1,13 @@
 ---
 import '../styles/global.css';
-import { event, format, themes, roles, timeline, faq, sponsorship, years, diets, heardFromOptions, privacy } from '../data/event';
+import { event, themes, timeline, faq, sponsorship, years, privacy } from '../data/event';
 
 // Cloudflare Turnstile (the human check). Public site key; the secret key lives only on the server.
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
 const title = `Hawkathon ${event.edition} | ${event.university}`;
 const canonical = new URL('/', Astro.site);
-
-// Small line icons for the team roles.
-const icons: Record<string, string> = {
-  build: '<path d="M14.7 6.3a4 4 0 0 0 5 5L13 18a2.8 2.8 0 0 1-4-4l6.7-6.7a4 4 0 0 0-1-1Z"/><path d="m9 15-4 4"/>',
-  code: '<path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m14 4-4 16"/>',
-  design: '<path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/><path d="m14 7 3 3"/>',
-  talk: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
-};
+const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
 ---
 <!doctype html>
 <html lang="en">
@@ -28,6 +21,13 @@ const icons: Record<string, string> = {
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={event.description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`Hawkathon ${event.edition}, ${event.theme}. Register by ${event.registration.closesLabel}. ${event.prizePool} prize pool.`} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#F4F6FB" />
     <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin />
@@ -43,9 +43,8 @@ const icons: Record<string, string> = {
       <div class="wrap nav-in">
         <a class="brand" href="#top" aria-label={`Hawkathon ${event.edition}, back to top`}><img class="brand-logo" src="/logos/hawkathon-320.webp" alt={`Hawkathon ${event.edition}`} width="320" height="113" /></a>
         <nav class="nav-links" aria-label="Sections">
-          <a href="#format">Format</a>
           <a href="#themes">Themes</a>
-          <a href="#timeline">Timeline</a>
+          <a href="#timeline">Schedule</a>
           <a href="#sponsorship">Sponsorship</a>
           <a href="#faq">FAQ</a>
         </nav>
@@ -108,26 +107,6 @@ const icons: Record<string, string> = {
         </dl>
       </section>
 
-      <!-- FORMAT -->
-      <section class="s format" id="format" aria-labelledby="format-title">
-        <div class="wrap">
-          <div class="s-head">
-            <p class="mono">How it works</p>
-            <h2 id="format-title" class="h2">Four steps from sign-up to stage.</h2>
-          </div>
-          <ol class="steps">
-            {format.map((f, i) => (
-              <li>
-                <span class="mono">Step 0{i + 1}</span>
-                <h3>{f.title}</h3>
-                <p>{f.text}</p>
-                {f.submissionLink && <a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a>}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
       <!-- THEMES -->
       <section class="s tracks" id="themes" aria-labelledby="themes-title">
         <div class="wrap">
@@ -179,36 +158,16 @@ const icons: Record<string, string> = {
         ))}
       </section>
 
-      <!-- TEAM -->
-      <section class="s team" aria-labelledby="team-title">
-        <div class="wrap team-in">
-          <div class="s-head">
-            <p class="mono">Building a team</p>
-            <h2 id="team-title" class="h2">Strong teams cover four skills.</h2>
-            <p class="lede">With two or three people, each of you covers more than one skill. With four or five, give everyone a role. Nobody needs to be an expert.</p>
-          </div>
-          <ul class="roles">
-            {roles.map((r) => (
-              <li>
-                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[r.id]}></svg>
-                <h3>{r.name}</h3>
-                <p>{r.text}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
       <!-- TIMELINE -->
       <section class="s timeline" id="timeline" aria-labelledby="tl-title">
+        <span id="format" aria-hidden="true"></span>
         <svg class="climb" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
           <path pathLength="1" d="M-20 380 C 320 370, 560 260, 820 210 S 1260 80, 1460 20" />
         </svg>
         <div class="wrap">
           <div class="s-head">
             <p class="mono">Timeline</p>
-            <h2 id="tl-title" class="h2">From take-off to the finale.</h2>
-            <p class="lede">Start with a free qualifying round. Finalists meet in Karjat for 24 hours of building and pitching.</p>
+            <h2 id="tl-title" class="h2">How Hawkathon works</h2>
           </div>
           <ol class="stages">
             {timeline.map((s) => (
@@ -218,7 +177,10 @@ const icons: Record<string, string> = {
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>
                 {s.submissionLink && <a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a>}
-                {s.resultsLink && <a class="round-requirements" href="/results/">View Round 1 results</a>}
+                {s.resultsLink && <div data-shortlist-status>
+                  <span data-results-pending>Results pending</span>
+                  <a class="round-requirements" href="/results/" data-results-link hidden>View Round 1 results</a>
+                </div>}
                 {s.split && (
                   <div class="split">{s.split.map((b) => (<div><b>{b.title}</b><span>{b.text}</span></div>))}</div>
                 )}
@@ -238,7 +200,7 @@ const icons: Record<string, string> = {
             <p data-guest-only>Already registered? <a class="round-requirements" href="/my-team/">Sign in to My Team</a>.</p>
             <ol class="after">
               <li>Pick a team leader. Only they fill in this form, for the whole team.</li>
-              <li>Keep everyone's name, email, WhatsApp number, course and year handy.</li>
+              <li>Have your teammates’ names and the team leader’s contact details ready.</li>
               <li>You get a team ID and a card to share. Check what to prepare in the <a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a>.</li>
             </ol>
           </div>
@@ -280,8 +242,8 @@ const icons: Record<string, string> = {
                   <label class="choice"><input type="radio" name="fromUai" value="Yes" required /><span>Yes, we’re at UAI</span></label>
                   <label class="choice"><input type="radio" name="fromUai" value="No" /><span>No, another college</span></label>
                 </div>
-                <p class="reveal note" data-when="fromUai=Yes" hidden>Your team does Round 1 offline, on campus.</p>
-                <p class="reveal note" data-when="fromUai=No" hidden>Your team does Round 1 online.</p>
+                <p class="note" data-round-venue="Yes" hidden>Your team does Round 1 on campus.</p>
+                <p class="note" data-round-venue="No" hidden>Your team does Round 1 online.</p>
                 <a class="round-requirements" href="#round-1-submission">What to submit for Round 1</a>
                 <p class="directory-hint" id="directory-hint">Start typing for suggestions. <strong>Not in the list?</strong> Enter your college or city manually.</p>
                 <div class="two">
@@ -304,15 +266,6 @@ const icons: Record<string, string> = {
                 </div>
               </fieldset>
 
-              <fieldset>
-                <legend>Should we plan meals for your team at the offline rounds?</legend>
-                <div class="choices">
-                  <label class="choice"><input type="radio" name="food" value="Yes" required /><span>Yes, please</span></label>
-                  <label class="choice"><input type="radio" name="food" value="No" /><span>No, thanks</span></label>
-                </div>
-                <p class="reveal note" data-when="food=Yes" hidden>You'll pick each person's food preference below.</p>
-              </fieldset>
-
               <fieldset class="person">
                 <legend><span class="tag-num">1</span>Team leader <em>(you)</em></legend>
                 <label class="field"><span>Full name</span><input name="leaderName" autocomplete="name" required maxlength="80" /></label>
@@ -326,11 +279,6 @@ const icons: Record<string, string> = {
                     <select name="leaderYear" required><option value="" selected disabled>Choose</option>{years.map((y) => <option>{y}</option>)}</select>
                   </label>
                 </div>
-                <div class="reveal" data-when="food=Yes" hidden>
-                  <label class="field"><span>Food preference</span>
-                    <select name="leaderDiet" required><option value="" selected disabled>Choose</option>{diets.map((d) => <option>{d}</option>)}</select>
-                  </label>
-                </div>
               </fieldset>
 
               <p class="members-hint" data-members-hint>Choose a team size above to add your team members.</p>
@@ -338,41 +286,20 @@ const icons: Record<string, string> = {
                 <fieldset class="person" data-member={n} hidden>
                   <legend><span class="tag-num">{n}</span>Member {n}</legend>
                   <label class="field"><span>Full name</span><input name={`m${n}Name`} required maxlength="80" /></label>
-                  <div class="two">
-                    <label class="field"><span>Email</span><input name={`m${n}Email`} type="email" inputmode="email" required maxlength="120" /></label>
-                    <label class="field"><span>WhatsApp number</span><input name={`m${n}Phone`} type="tel" inputmode="tel" required pattern="[+]?[0-9 ]{10,15}" placeholder="10-digit number" /></label>
-                  </div>
-                  <div class="two">
-                    <label class="field"><span>Course</span><input name={`m${n}Course`} required maxlength="60" placeholder="e.g. BTech CSE" /></label>
-                    <label class="field"><span>Year</span>
-                      <select name={`m${n}Year`} required><option value="" selected disabled>Choose</option>{years.map((y) => <option>{y}</option>)}</select>
-                    </label>
-                  </div>
-                  <div class="reveal" data-when="food=Yes" hidden>
-                    <label class="field"><span>Food preference</span>
-                      <select name={`m${n}Diet`} required><option value="" selected disabled>Choose</option>{diets.map((d) => <option>{d}</option>)}</select>
-                    </label>
-                  </div>
                 </fieldset>
               ))}
 
               <fieldset>
                 <legend class="sr-only">Last details</legend>
-                <label class="field"><span>How did you hear about Hawkathon? <em>(optional)</em></span>
-                  <select name="heardFrom">
-                    <option value="">Choose</option>
-                    {heardFromOptions.map((h) => <option value={h}>{h.replace('AI Pulse', event.host)}</option>)}
-                  </select>
-                </label>
                 <div class="privacy" id="registration-privacy">
                   <p class="mono">How we use your details</p>
-                  <p>Ai Pulse uses the details in this form to contact your team and plan the rounds, finale and meals. The organisers can access the registration records in the event database and the university’s Microsoft 365 account. Ai Pulse keeps the records until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
+                  <p>Ai Pulse uses these details to register your team and contact your team leader. The organisers can access registration records in the event database and the university’s Microsoft 365 account. Ai Pulse keeps the records until {privacy.keepUntil}. To see, correct or delete your team's details, email <a href={`mailto:${privacy.contact}`}>{privacy.contact}</a>.</p>
                   <p>My Team uses Supabase to sign in and Brevo or Resend to deliver codes to the team leader’s email. Round 1 submissions are saved in the event database and made available to the organisers for judging.</p>
                   <p>The published finalist list includes team names, team IDs and themes. Member contact details are kept private.</p>
                 </div>
                 <label class="check">
                   <input type="checkbox" name="consentShare" required />
-                  <span>Every team member has agreed to share their details for Hawkathon and to be contacted by Ai Pulse on email and WhatsApp.</span>
+                  <span>Every team member has agreed to share their name for Hawkathon. Ai Pulse can contact the team leader by email or WhatsApp.</span>
                 </label>
                 <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
               </fieldset>
@@ -404,7 +331,7 @@ const icons: Record<string, string> = {
             <div class="s-head">
               <p class="mono">Sponsorship</p>
               <h2 class="h2" id="sponsor-title">Help students build for Bharat.</h2>
-              <p class="lede">Partner with Hawkathon {event.edition} and connect with an expected 800+ participants across all three themes and both rounds.</p>
+              <p class="lede">Partner with Hawkathon {event.edition} and connect with student teams building across all three themes.</p>
               <div class="sponsor-contact">
                 <a class="btn" href={`mailto:${event.email}?subject=Hawkathon%202.0%20sponsorship%20enquiry`}>Enquire about sponsorship <span aria-hidden="true">↗</span></a>
                 <p>{sponsorship.contact}<br />Sponsorship closes {sponsorship.deadline}.</p>
@@ -481,6 +408,21 @@ const icons: Record<string, string> = {
 
       startRegister(event.registration);
       connectHomeTeam();
+      const shortlistStatus = document.querySelector<HTMLElement>('[data-shortlist-status]');
+      if (shortlistStatus) {
+        const observer = new IntersectionObserver(async ([entry]) => {
+          if (!entry.isIntersecting) return;
+          observer.disconnect();
+          try {
+            const response = await fetch('/api/shortlist');
+            if (response.ok && (await response.json()).shortlist) {
+              shortlistStatus.querySelector<HTMLElement>('[data-results-pending]')!.hidden = true;
+              shortlistStatus.querySelector<HTMLElement>('[data-results-link]')!.hidden = false;
+            }
+          } catch { /* Keep the pending label when results cannot be loaded. */ }
+        }, { rootMargin: '150px' });
+        observer.observe(shortlistStatus);
+      }
       // Links to the checklist open its FAQ disclosure on arrival.
       const openChecklist = () => {
         if (location.hash === '#round-1-submission') {
@@ -699,24 +641,9 @@ const icons: Record<string, string> = {
     :global(html) .hero-copy > *, :global(html) .mascot { animation: none; opacity: 1; }
   }
 
-  /* FORMAT */
-  .format { background:
-      radial-gradient(55% 70% at 100% 0%, rgba(30, 61, 219, 0.21), transparent 70%),
-      radial-gradient(45% 60% at 0% 100%, rgba(134, 194, 50, 0.26), transparent 70%),
-      linear-gradient(180deg, #FFFFFF, #F1F4FE); }
-  .steps { list-style: none; margin: 48px 0 0; padding: 0; display: grid; gap: 14px; }
-  .steps li { position: relative; padding: 24px 24px 26px; border-radius: 20px; background: rgba(255, 255, 255, .82); box-shadow: 0 0 0 1px var(--line), 0 12px 30px rgba(30, 61, 219, .06); display: grid; gap: 8px; align-content: start; }
-  .steps li .mono { color: var(--blue); }
-  .steps h3 { font-size: 22px; font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; }
-  .steps p { color: var(--muted); }
   .round-requirements { font-weight: 700; text-underline-offset: .2em; }
   .timeline .round-requirements { color: #fff; }
-  @media (min-width: 760px) { .steps { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 1100px) {
-    .steps { grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .steps li::after { content: ""; position: absolute; top: 34px; right: -12px; width: 8px; height: 8px; border-top: 2px solid var(--line-2); border-right: 2px solid var(--line-2); transform: rotate(45deg); }
-    .steps li:last-child::after { display: none; }
-  }
+  #format { scroll-margin-top: 110px; }
 
   /* THEMES */
   .tracks { background:
@@ -793,20 +720,6 @@ const icons: Record<string, string> = {
   @media (prefers-reduced-motion: reduce) { .sheet[open], .sheet[open]::backdrop { animation: none; } }
 
   /* TEAM */
-  .team { background:
-      radial-gradient(45% 70% at 100% 50%, rgba(134, 194, 50, 0.27), transparent 70%),
-      radial-gradient(40% 60% at 0% 0%, rgba(30, 61, 219, 0.16), transparent 70%),
-      linear-gradient(180deg, #EEF3FB, #FFFFFF); }
-  .roles li { background: rgba(255, 255, 255, .85); }
-  .team-in { display: grid; gap: 44px; }
-  .roles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .roles li { padding: 22px 20px; border-radius: 20px; box-shadow: 0 0 0 1px var(--line); display: grid; gap: 8px; align-content: start; }
-  .roles svg { width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: rgba(30, 61, 219, .08); stroke: var(--blue); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .roles li:nth-child(even) svg { background: rgba(134, 194, 50, .16); stroke: var(--lime-ink); }
-  .roles h3 { font-size: 18px; font-weight: 800; font-stretch: 112%; margin-top: 4px; }
-  .roles p { color: var(--muted); font-size: 15px; }
-  @media (min-width: 1100px) { .team-in { grid-template-columns: .9fr 1.1fr; align-items: center; gap: 72px; } }
-
   /* TIMELINE */
   .timeline { background: #293d68; color: #fff; overflow: hidden; isolation: isolate; }
   .timeline .mono { color: #cbd4f3; }
@@ -890,8 +803,6 @@ const icons: Record<string, string> = {
   .members-hint { margin-top: -12px; padding: 16px; border-radius: 14px; border: 1.5px dashed var(--line-2); color: var(--muted); font-size: 15px; text-align: center; }
   .members-hint[hidden] { display: none; }
   @media (min-width: 760px) { .person { padding: 24px 22px 22px; } }
-  .reveal { display: grid; gap: 14px; }
-  .reveal[hidden] { display: none; }
   .note { font-weight: 600; font-size: 15px; color: var(--lime-ink); }
   .sub { font-weight: 600; font-size: 15px; color: var(--ink-2); }
   .directory-hint { color: var(--muted); font-size: 14px; }
@@ -1053,11 +964,10 @@ const icons: Record<string, string> = {
     .facts .countdown { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding-bottom: 0; }
     .facts .countdown dd { margin: 0; font-size: 13px; }
 
-    .steps, .cats, .stages { margin-top: 20px; }
-    .steps, .cats { gap: 9px; }
-    .steps li { gap: 4px; padding: 14px 16px; border-radius: 14px; }
-    .steps h3, .stage h3 { font-size: 18px; }
-    .steps p, .stages p { font-size: 15px; line-height: 1.45; }
+    .cats, .stages { margin-top: 20px; }
+    .cats { gap: 9px; }
+    .stage h3 { font-size: 18px; }
+    .stages p { font-size: 15px; line-height: 1.45; }
     .cat {
       display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 5px 10px;
       padding: 14px; border-radius: 14px;
@@ -1074,11 +984,6 @@ const icons: Record<string, string> = {
     .cat-open i::before, .cat-open i::after { width: 10px; margin-left: -5px; }
 
     .team-in, .reg-grid, .faq-grid { gap: 20px; }
-    .roles { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .roles li { padding: 12px; border-radius: 14px; gap: 5px; }
-    .roles h3 { font-size: 16px; }
-    .roles p { font-size: 14px; line-height: 1.45; }
-    .roles svg { width: 32px; height: 32px; padding: 6px; }
     .stages { gap: 17px; }
     .split div { padding: 8px; }
 

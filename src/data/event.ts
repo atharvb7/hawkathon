@@ -63,14 +63,6 @@ export const roundOneRequirements = [
 // checks everything and then passes the row to the Power Automate flow. The flow's link is a
 // server-only secret (REGISTER_FLOW_URL) and never appears in the page. See README.md.
 
-// How it works: a real sequence, so it's numbered on the page.
-export const format = [
-  { title: 'Form a team', text: 'Two to five people, any year, any college. First-years are welcome. The team leader registers the whole team.' },
-  { title: 'Pick a theme', text: 'Choose Inclusive Bharat, Safe Bharat or Smarter Bharat. Each theme has a full brief on this page.' },
-  { title: 'Round 1', text: `Free for every team. Prepare your submission for your chosen theme. The top ${finale.teamsPerTheme} teams from each theme qualify for the Grand Finale.`, submissionLink: true },
-  { title: 'Grand Finale', text: `${finale.dates} ${event.year}. Finalists build and present at a 24-hour hackathon in Karjat. The participation fee is ${finale.fee} per qualifying team.` },
-];
-
 // The three themes. Each shows as a box on the page; clicking it opens the full brief.
 // The page, the registration form and the server's list of allowed themes share this data.
 // (The Excel column for this is still called "category", so the Power Automate flow needs no change.)
@@ -131,14 +123,6 @@ export const themes: Theme[] = [
   },
 ];
 
-// What a strong team covers. Advice only; nobody picks a role in the form.
-export const roles: { id: 'build' | 'code' | 'design' | 'talk'; name: string; text: string }[] = [
-  { id: 'build', name: 'The builder', text: 'Turns the idea into something that really works, whether it is an app, a device or an automation.' },
-  { id: 'code', name: 'The coder', text: 'Writes the logic and connects the Ai, the data and the app.' },
-  { id: 'design', name: 'The designer', text: 'Makes it simple enough for anyone to use in one look, in any language.' },
-  { id: 'talk', name: 'The storyteller', text: 'Talks to real users, then presents the idea so the judges remember it.' },
-];
-
 export type Stage = {
   when: string;
   title: string;
@@ -152,7 +136,7 @@ export type Stage = {
 
 // Round 1 and the shortlist are rough until the exact dates are fixed.
 export const timeline: Stage[] = [
-  { when: registration.opensLabel, title: 'Registrations open', text: 'The team leader registers the whole team, with every member’s details.', now: true },
+  { when: registration.opensLabel, title: 'Registrations open', text: 'Form a team of 2–5 students and pick one of the three themes. Your team leader registers everyone once.', now: true },
   { when: registration.closesLabel, title: 'Registrations close', text: 'The exact Round 1 date and instructions are sent to every registered team.' },
   {
     when: 'Late January',
@@ -175,7 +159,7 @@ export const faq: { q: string; a: string; list?: readonly string[]; id?: string 
   },
   { q: 'Who can take part?', a: 'Any student from any college or university. UAI teams do Round 1 on campus. Everyone else does Round 1 online.' },
   { q: 'How big can a team be?', a: 'Two to five people. Solo entries are not allowed, so find at least one teammate.' },
-  { q: 'Who fills in the registration form?', a: 'Only the team leader. They fill in their own details and the details of every other member, so the team is registered once.' },
+  { q: 'Who fills in the registration form?', a: 'Only the team leader. They enter their own details and the names of their teammates. Each team registers once.' },
   { q: 'When can we register?', a: `From ${registrationDates}. After that the form closes.` },
   { q: 'How do we choose a theme?', a: 'Open the briefs for Inclusive Bharat, Safe Bharat and Smarter Bharat, then choose your theme in the registration form.' },
   { q: 'What happens in Round 1?', a: `Round 1 is completely free. Teams present an idea for their chosen theme. The top ${finale.teamsPerTheme} teams from each theme advance to the Grand Finale. Registered teams receive instructions after registrations close.` },
@@ -183,7 +167,7 @@ export const faq: { q: string; a: string; list?: readonly string[]; id?: string 
   { q: 'When is the Grand Finale, and what does it cost?', a: `Round 2 is a 24-hour hackathon on ${finale.dates} ${event.year} at ${event.address}. Each qualifying team pays a ${finale.fee} participation fee.` },
   { q: 'Is transport provided for the Grand Finale?', a: 'Yes. A shuttle bus will pick up finalists from Karjat railway station and drop them back there after the event.' },
   { q: 'Who do I contact with a question?', a: 'Email Ai Pulse at aipulse@universalai.in, or message @aipulseuai on Instagram.' },
-  { q: 'Are meals included?', a: 'Yes, meals are included for finalists. Share your dietary preferences in the registration form so we can plan ahead.' },
+  { q: 'Are meals included?', a: 'Yes, meals are included at the Grand Finale. Qualifying teams can confirm Veg or Jain meals in My Team after the shortlist is published.' },
   { q: 'What is the prize pool?', a: `The total prize pool is ${event.prizePool} across all three themes.` },
 ];
 
