@@ -42,6 +42,12 @@ export const sponsorship = {
   packages: ['Title', 'Powered By', 'Diamond', 'Gold', 'Silver'],
 };
 
+export const support = {
+  community: 'https://chat.whatsapp.com/DLEhqZK0wGq5Htjfm8pOFo',
+  operations: { name: 'Dhairya Gupta', role: 'Operations Head', number: '+91 83060 80616', tel: '+918306080616' },
+  technical: { role: 'Technical Head', number: '+91 74993 00735', tel: '+917499300735' },
+};
+
 // Privacy notice shown next to the form. Confirm these with the club before launch.
 export const privacy = {
   // Who to contact about your data.
@@ -51,13 +57,15 @@ export const privacy = {
 };
 
 export const roundOneRequirements = [
-  'Problem statement',
+  'Your own problem statement',
   'Solution description',
   'PPT or PDF deck',
   'GitHub repository link',
   'Demo video (2–3 minutes)',
   'Live project link (optional, gives your team an advantage)',
 ] as const;
+
+export const roundOneThemeGuide = 'Round 1 has no assigned problem statements. Choose your own problem and build any solution that clearly fits your selected theme.';
 
 // Registrations are sent to /api/register (api/register.ts), a small server step on Vercel that
 // checks everything and then passes the row to the Power Automate flow. The flow's link is a
@@ -141,7 +149,7 @@ export const timeline: Stage[] = [
   {
     when: 'Late January',
     title: 'Round 1',
-    text: 'Free for all teams. Prepare your submission before the round opens.',
+    text: 'Free for all teams. Choose your own problem within your theme and prepare your submission.',
     submissionLink: true,
     split: [
       { title: 'Online', text: 'Students from other colleges' },
@@ -162,11 +170,12 @@ export const faq: { q: string; a: string; list?: readonly string[]; id?: string 
   { q: 'Who fills in the registration form?', a: 'Only the team leader. They enter their own details and the names of their teammates. Each team registers once.' },
   { q: 'When can we register?', a: `From ${registrationDates}. After that the form closes.` },
   { q: 'How do we choose a theme?', a: 'Open the briefs for Inclusive Bharat, Safe Bharat and Smarter Bharat, then choose your theme in the registration form.' },
-  { q: 'What happens in Round 1?', a: `Round 1 is completely free. Teams present an idea for their chosen theme. The top ${finale.teamsPerTheme} teams from each theme advance to the Grand Finale. Registered teams receive instructions after registrations close.` },
+  { q: 'What happens in Round 1?', a: `Round 1 is completely free. The top ${finale.teamsPerTheme} teams from each theme advance to the Grand Finale. Registered teams receive instructions after registrations close.` },
+  { q: 'Are there fixed problem statements for Round 1?', a: roundOneThemeGuide },
   { q: 'What do we submit for Round 1?', a: 'Prepare one submission per team for your chosen theme.', list: roundOneRequirements, id: 'round-1-submission' },
   { q: 'When is the Grand Finale, and what does it cost?', a: `Round 2 is a 24-hour hackathon on ${finale.dates} ${event.year} at ${event.address}. Each qualifying team pays a ${finale.fee} participation fee.` },
   { q: 'Is transport provided for the Grand Finale?', a: 'Yes. A shuttle bus will pick up finalists from Karjat railway station and drop them back there after the event.' },
-  { q: 'Who do I contact with a question?', a: 'Email Ai Pulse at aipulse@universalai.in, or message @aipulseuai on Instagram.' },
+  { q: 'Who do I contact with a question?', a: 'Ask in the Hawkathon WhatsApp community, or use Support to reach the operations or technical team.', id: 'support-faq' },
   { q: 'Are meals included?', a: 'Yes, meals are included at the Grand Finale. Qualifying teams can confirm Veg or Jain meals in My Team after the shortlist is published.' },
   { q: 'What is the prize pool?', a: `The total prize pool is ${event.prizePool} across all three themes.` },
 ];

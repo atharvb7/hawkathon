@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { event, roundOneRequirements } from '../data/event';
+import { event, roundOneRequirements, roundOneThemeGuide, support } from '../data/event';
 
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
 ---
@@ -17,7 +17,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
   <body>
     <header class="wrap top">
       <a href="/"><img src="/logos/hawkathon-320.webp" width="320" height="113" alt="Hawkathon home" /></a>
-      <a href="/#round-1-submission">Round 1 checklist</a>
+      <nav aria-label="Help and instructions">
+        <a href="/#round-1-submission">Round 1 checklist</a>
+        <a href="/#support">Support</a>
+      </nav>
     </header>
     <main class="wrap portal">
       <h1 class="h2">My Team</h1>
@@ -39,6 +42,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
           <button class="text-button" data-change-email type="button">Change email or request a new code</button>
         </form>
         <p data-login-status role="status"></p>
+        <p>Have a question? <a href={support.community} target="_blank" rel="noopener noreferrer">Join the WhatsApp community</a> or <a href="/#support">get support</a>.</p>
       </section>
 
       <section class="panel" data-dashboard hidden>
@@ -53,6 +57,10 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
             <button class="text-button" data-team-card type="button">Download team card</button>
             <button class="text-button" data-signout type="button">Sign out</button>
           </div>
+        </div>
+        <div class="community">
+          <p>Ask questions about Hawkathon or check what to do next.</p>
+          <a class="btn ghost" href={support.community} target="_blank" rel="noopener noreferrer">Join WhatsApp community</a>
         </div>
         <section class="round result" data-result hidden aria-labelledby="result-title">
           <h3 id="result-title">Round 1 result</h3>
@@ -75,7 +83,8 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
           <p data-round-status></p>
           <p data-receipt></p>
           <form class="stack" data-submission method="post" hidden>
-            <label>Problem statement <textarea name="problem" maxlength="2000" rows="4" required></textarea></label>
+            <p>{roundOneThemeGuide}</p>
+            <label>Your problem statement <textarea name="problem" maxlength="2000" rows="4" required></textarea></label>
             <label>Solution description <textarea name="solution" maxlength="4000" rows="5" required></textarea></label>
             <label>PPT or PDF deck link <input name="deck" type="url" maxlength="2048" required /></label>
             <label>GitHub repository link <input name="repository" type="url" maxlength="2048" required /></label>
@@ -90,6 +99,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
       <section class="panel checklist">
         <h2>Round 1 submission checklist</h2>
+        <p>{roundOneThemeGuide}</p>
         <ul>{roundOneRequirements.map((item) => <li>{item}</li>)}</ul>
       </section>
     </main>
@@ -102,6 +112,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
 <style>
   .top { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-block: 18px; font-size: 14px; font-weight: 700; }
   .top img { width: 120px; height: auto; }
+  .top nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 14px; }
   .portal { max-width: 820px; display: grid; gap: 18px; padding-block: 24px 64px; }
   h1 { margin-bottom: 4px; }
   h2 { font-size: clamp(23px, 5vw, 34px); line-height: 1.15; }
@@ -121,6 +132,8 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
   .checklist ul { margin: 0; padding-left: 22px; }
   .dashboard-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
   .team-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+  .community { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #f4f9e9; }
+  .community .btn { min-height: 44px; padding: 8px 15px; text-align: center; }
   .remember { display: flex; align-items: center; gap: 10px; font-weight: 500; }
   .remember input { width: 18px; min-height: 18px; flex: 0 0 18px; accent-color: var(--blue); }
   .text-button { color: var(--blue-2); padding: 4px 0; border: 0; background: transparent; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

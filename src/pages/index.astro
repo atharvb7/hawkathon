@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { event, themes, timeline, faq, sponsorship, years, privacy } from '../data/event';
+import { event, themes, timeline, faq, sponsorship, years, privacy, roundOneThemeGuide, support } from '../data/event';
 
 // Cloudflare Turnstile (the human check). Public site key; the secret key lives only on the server.
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
@@ -47,6 +47,7 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
           <a href="#timeline">Schedule</a>
           <a href="#sponsorship">Sponsorship</a>
           <a href="#faq">FAQ</a>
+          <a href="#support">Support</a>
         </nav>
         <div class="nav-actions">
           <a class="btn nav-cta" href="#register" data-guest-only>Register</a>
@@ -87,7 +88,10 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
               <p class="mono" data-home-team-label></p>
               <h2 data-home-team-name></h2>
               <p data-home-team-status></p>
-              <a class="btn" href="/my-team/" data-home-team-action>Open My Team</a>
+              <div class="hero-team-actions">
+                <a class="btn" href="/my-team/" data-home-team-action>Open My Team</a>
+                <a class="round-requirements" href={support.community} target="_blank" rel="noopener noreferrer">Join WhatsApp community</a>
+              </div>
             </aside>
             <ul class="hero-tracks" aria-label="Hackathon themes">
               {themes.map((t) => (
@@ -113,7 +117,7 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
           <div class="s-head">
             <p class="mono">The themes</p>
             <h2 id="themes-title" class="h2">Pick a theme.</h2>
-            <p class="lede">Hawkathon {event.edition} has three themes. Your team chooses one and builds a solution for it. Open a theme to read its full brief.</p>
+            <p class="lede">{roundOneThemeGuide} Open a theme for guidance and ideas.</p>
           </div>
           <ul class="cats">
             {themes.map((t, i) => (
@@ -313,6 +317,10 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
               <p class="mono">Registered</p>
               <h3 data-done-title>Your team is registered.</h3>
               <p class="done-text" data-done-text></p>
+              <div class="done-community">
+                <p>Ask questions or find out what’s next in the Hawkathon 2.0 community.</p>
+                <a class="btn ghost" href={support.community} target="_blank" rel="noopener noreferrer">Join WhatsApp community</a>
+              </div>
               <canvas class="card" data-card aria-label="Your team’s Hawkathon registration card"></canvas>
               <p><a class="round-requirements" href="#round-1-submission">Round 1 submission checklist</a> · <a class="round-requirements" href="/my-team/">Sign in to My Team</a></p>
               <div class="done-cta">
@@ -364,8 +372,31 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
                 <summary>{f.q}</summary>
                 <p>{f.a}</p>
                 {f.list && <ul>{f.list.map((item) => <li>{item}</li>)}</ul>}
+                {f.id === 'support-faq' && <p><a class="round-requirements" href="#support">Go to Support</a></p>}
               </details>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section class="s support" id="support" aria-labelledby="support-title">
+        <div class="wrap support-grid">
+          <div class="s-head">
+            <h2 id="support-title" class="h2">Need help?</h2>
+            <p class="lede">Anyone can join the Hawkathon 2.0 WhatsApp community to ask about the hackathon, registration, or what to do next.</p>
+            <a class="btn support-join" href={support.community} target="_blank" rel="noopener noreferrer">Join WhatsApp community</a>
+          </div>
+          <div class="support-contacts">
+            <div>
+              <h3>{support.operations.name}</h3>
+              <p>{support.operations.role} · Event and logistics questions</p>
+              <a href={`tel:${support.operations.tel}`} aria-label={`Call ${support.operations.name} at ${support.operations.number}`}>{support.operations.number}</a>
+            </div>
+            <div>
+              <h3>{support.technical.role}</h3>
+              <p>Website, sign-in, or submission issues</p>
+              <a href={`tel:${support.technical.tel}`} aria-label={`Call the technical head at ${support.technical.number}`}>{support.technical.number}</a>
+            </div>
           </div>
         </div>
       </section>
@@ -395,6 +426,7 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
             <li><a href={event.pulseSite}>{event.host} website</a></li>
             <li><a href="#sponsorship">Sponsorship</a></li>
             <li><a href="#faq">FAQ</a></li>
+            <li><a href="#support">Support</a></li>
           </ul>
         </div>
       </div>
@@ -548,6 +580,7 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
   .hero-team h2 { font-size: clamp(24px, 5vw, 34px); line-height: 1.1; overflow-wrap: anywhere; }
   .hero-team .btn { justify-self: start; }
   .hero-team p { margin: 0; }
+  .hero-team-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
   @media (min-width: 820px) { .nav-links { display: flex; } .nav-in { height: 80px; } .brand-logo { height: 48px; } }
 
   /* HERO */
@@ -642,6 +675,15 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
   }
 
   .round-requirements { font-weight: 700; text-underline-offset: .2em; }
+  .done-community { display: grid; justify-items: start; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #f4f9e9; }
+  .support { background: #edf3f8; }
+  .support-grid { display: grid; gap: 28px; }
+  .support-join { justify-self: start; }
+  .support-contacts { display: grid; align-content: start; gap: 12px; }
+  .support-contacts > div { display: grid; gap: 5px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 18px 22px; }
+  .support-contacts p { color: var(--muted); }
+  .support-contacts a { justify-self: start; font-weight: 800; color: var(--blue-2); padding-block: 4px; }
+  @media (min-width: 900px) { .support-grid { grid-template-columns: 1.1fr 1fr; gap: 52px; } }
   .timeline .round-requirements { color: #fff; }
   #format { scroll-margin-top: 110px; }
 
