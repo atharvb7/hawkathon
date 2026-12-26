@@ -72,7 +72,10 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
                 <i aria-hidden="true"></i>
                 <a href={event.pulseSite} rel="noopener"><img src="/logos/ai-pulse.png" alt={event.host} width="231" height="150" /></a>
               </div>
-              <p class="mono">{event.university} · Flagship hackathon · Second edition</p>
+              <p class="collaboration">
+                <span class="collaboration-logo"><img src="/logos/gdg-on-campus.png" alt="" width="1080" height="1080" /></span>
+                <span>In collaboration with <strong>GDG on Campus</strong> at {event.university}</span>
+              </p>
               <h1 id="hero-title" class="wordmark">Hawk<span>athon<sup class="ver">{event.edition}</sup></span></h1>
             </div>
             <div class="hero-message">
@@ -607,7 +610,9 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
   .hero > .wrap { width: 100%; }
   .hero-in { display: grid; gap: 32px; align-items: center; padding-bottom: 28px; }
   .hero-copy { display: grid; justify-items: start; }
-  .hero-heading > .mono { text-transform: none; }
+  .collaboration { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 14px; font-weight: 600; line-height: 1.35; }
+  .collaboration-logo { flex: 0 0 42px; height: 30px; position: relative; overflow: hidden; border-radius: 7px; }
+  .collaboration-logo img { position: absolute; top: 50%; left: 50%; width: 60px; height: 60px; max-width: none; transform: translate(-50%, -50%); }
   .wordmark { margin-top: 14px; font-size: calc((100vw - 2 * var(--gutter)) / 4.25); font-weight: 900; font-stretch: 125%; line-height: .9; letter-spacing: -.05em; }
   .wordmark span { display: block; color: var(--blue); }
   .wordmark .ver { display: inline-block; margin-left: .12em; padding: .12em .34em .1em; vertical-align: .95em; border-radius: 999px; background: var(--lime); color: var(--ink); font-size: .26em; font-weight: 800; font-stretch: 100%; letter-spacing: 0; line-height: 1; }
@@ -980,7 +985,7 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
     .hero-heading .orgs { margin: 0 0 8px; gap: 10px; }
     .hero-heading .orgs img { height: 29px; }
     .hero-heading .orgs a:last-child img { height: 33px; }
-    .hero-heading > .mono { font-size: 10px; }
+    .collaboration { gap: 8px; font-size: 12px; }
     .wordmark { margin-top: 9px; font-size: min(78px, calc((100vw - 2 * var(--gutter)) / 8.5)); white-space: nowrap; line-height: 1; }
     .wordmark span { display: inline; }
     .wordmark .ver { font-size: .3em; vertical-align: .72em; }
