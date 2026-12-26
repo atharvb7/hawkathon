@@ -44,8 +44,8 @@ export const sponsorship = {
 
 export const support = {
   community: 'https://chat.whatsapp.com/DLEhqZK0wGq5Htjfm8pOFo',
-  operations: { name: 'Dhairya Gupta', role: 'Operations Head', number: '+91 83060 80616', tel: '+918306080616' },
-  technical: { role: 'Technical Head', number: '+91 74993 00735', tel: '+917499300735' },
+  operations: { name: 'Dhairya Gupta', role: 'Operations Head | AI Pulse', number: '+91 83060 80616', tel: '+918306080616' },
+  technical: { name: 'Atharv Bhosale', role: 'Technical Head | AI Pulse', number: '+91 74993 00735', tel: '+917499300735' },
 };
 
 // Privacy notice shown next to the form. Confirm these with the club before launch.

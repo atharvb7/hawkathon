@@ -389,13 +389,15 @@ const shareImage = new URL('/hawkathon-share.jpg', Astro.site);
           <div class="support-contacts">
             <div>
               <h3>{support.operations.name}</h3>
-              <p>{support.operations.role} · Event and logistics questions</p>
+              <p>{support.operations.role}</p>
+              <p>Event and logistics questions</p>
               <a href={`tel:${support.operations.tel}`} aria-label={`Call ${support.operations.name} at ${support.operations.number}`}>{support.operations.number}</a>
             </div>
             <div>
-              <h3>{support.technical.role}</h3>
+              <h3>{support.technical.name}</h3>
+              <p>{support.technical.role}</p>
               <p>Website, sign-in, or submission issues</p>
-              <a href={`tel:${support.technical.tel}`} aria-label={`Call the technical head at ${support.technical.number}`}>{support.technical.number}</a>
+              <a href={`tel:${support.technical.tel}`} aria-label={`Call ${support.technical.name} at ${support.technical.number}`}>{support.technical.number}</a>
             </div>
           </div>
         </div>
