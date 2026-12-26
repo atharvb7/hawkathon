@@ -60,7 +60,7 @@ npm run build      # production build in dist/
 | HawkAI mascot image | `public/hawkai.png` |
 | Registration card (share image) | `src/scripts/card.ts` |
 
-## Set up before 25 December
+## Set up before registration opens
 
 Do these in order. Use the university account for Microsoft steps.
 
@@ -135,7 +135,7 @@ College and city suggestions use an AISHE institutional directory snapshot, the 
    Keeping `REGISTER_FLOW_URL` on Production only means preview deployments can never write real rows. In production, the server refuses all registrations if `TURNSTILE_SECRET_KEY` is missing, so a forgotten key can't leave the sheet unprotected.
 4. Redeploy. Then check:
    - Open `https://<your site>/api/register` in a browser. It should say `{"ok":false,"error":"Use POST."}`, which means the server step is running.
-   - Register a test team (on or after 25 December, or temporarily change `registration.opens`), check the row appears in the sheet, then delete the test row.
+   - Register a test team during the registration window, check the row appears in the sheet, then delete the test row.
    - Open `https://<your site>/api/export`, enter any username and the `ADMIN_PASSWORD`: a spreadsheet of all registrations downloads.
 5. Set `site` in `astro.config.mjs` to the real address, and use the same address for the hackathon's `rsvp` in the AI Pulse website (`website/src/content/events/2027-02-hackathon.md`).
 

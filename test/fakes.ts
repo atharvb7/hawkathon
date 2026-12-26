@@ -5,7 +5,7 @@
 //  - world(): the server's dependencies wired to the two fakes, plus the helpers the tests use
 import type { Deps } from '../api/register.ts';
 
-export const OPEN = new Date('2026-12-25T10:00:00+05:30');
+export const OPEN = new Date('2026-12-26T10:00:00+05:30');
 export const REDIS = 'https://fake-redis.example';
 export const FLOW = 'https://flow.example/trigger';
 export const ADMIN = 'correct-horse-battery-staple-42';

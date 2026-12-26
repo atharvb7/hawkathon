@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { handle, MAX_PER_WINDOW, type Deps } from '../api/register.ts';
 import { validate, safeCell, clean, teamKey, COLUMNS } from '../src/lib/registration.ts';
 
-const OPEN = new Date('2026-12-25T10:00:00+05:30');
+const OPEN = new Date('2026-12-26T10:00:00+05:30');
 const FLOW = 'https://flow.example/trigger?sig=secret';
 
 function person(i: number, extra: Record<string, unknown> = {}) {
@@ -62,7 +62,7 @@ test('a normal team registers and the flow gets a clean 14-column row', async ()
   const row = d.sent[0] as Record<string, string>;
   assert.deepEqual(Object.keys(row), [...COLUMNS]);
   assert.equal(row.teamId, out.teamId);                 // ID made on the server
-  assert.equal(row.submittedAt, '25 Dec 2026, 10:00 am'); // time from the server clock
+  assert.equal(row.submittedAt, '26 Dec 2026, 10:00 am'); // time from the server clock
   assert.equal(row.college, 'Example Institute, Pune');
   assert.equal(row.consent, 'Yes: all members agreed to share their details');
   assert.equal(row.category, 'Inclusive Bharat');
@@ -108,11 +108,12 @@ test('spreadsheet formulas are defused in every field', async () => {
 });
 
 test('outside the registration window is refused, whatever the device clock says', async () => {
-  const before = await handle(req(good()), deps({ now: () => new Date('2026-12-24T23:59:59+05:30') }));
+  const before = await handle(req(good()), deps({ now: () => new Date('2026-12-25T23:59:59+05:30') }));
   const after = await handle(req(good()), deps({ now: () => new Date('2027-01-22T00:00:30+05:30') }));
   assert.equal(before.status, 403);
+  assert.match((await before.json()).error, /26 December/);
   assert.equal(after.status, 403);
-  const firstMinute = await handle(req(good()), deps({ now: () => new Date('2026-12-25T00:00:00+05:30') }));
+  const firstMinute = await handle(req(good()), deps({ now: () => new Date('2026-12-26T00:00:00+05:30') }));
   assert.equal(firstMinute.status, 200);
   const lastMinute = await handle(req(good()), deps({ now: () => new Date('2027-01-21T23:59:00+05:30') }));
   assert.equal(lastMinute.status, 200);

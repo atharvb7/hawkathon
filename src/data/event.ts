@@ -1,8 +1,8 @@
 // Everything the Hawkathon page says lives here.
 const registration = {
-  opens: '2026-12-25T00:00:00+05:30',
+  opens: '2026-12-26T00:00:00+05:30',
   closes: '2027-01-21T23:59:59+05:30',
-  opensLabel: '25 December',
+  opensLabel: '26 December',
   closesLabel: '21 January',
 };
 const registrationDates = `${registration.opensLabel} to ${registration.closesLabel}`;
